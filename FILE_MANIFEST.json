@@ -62,13 +62,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 11562,
-      "sha256": "36825c0d37d4557225b38d3a117d4537fd9be2adb99ce4d9c876679951f84937"
+      "bytes": 11841,
+      "sha256": "b9e148e8a33d52787a3456b108c7973971a91022a7aa62806e71b0d8dfcb6629"
     },
     {
       "path": "README.zh-CN.md",
-      "bytes": 10175,
-      "sha256": "834b71af237bd1b995245f5806fcdc46b81dcbfb32e25cf49ccc3b556dbf6778"
+      "bytes": 10477,
+      "sha256": "a7f6840da1f481ee9b407776d386f3694f136662b3cd9552b9ab6cb674bc2668"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -87,8 +87,8 @@
     },
     {
       "path": "docs/AGENT_COMPATIBILITY.md",
-      "bytes": 3155,
-      "sha256": "d973882b14a6ad66d03b45cc98ade785024f86edf53b8f63752998444864e735"
+      "bytes": 3664,
+      "sha256": "f91063c4414be76f9e5c0ca791b5d318e03b66485c1872bce8fd79c2e05332e1"
     },
     {
       "path": "docs/AGENT_HANDOFF.md",
@@ -126,9 +126,14 @@
       "sha256": "c78a408e2a8f8a038e687af6eb1c37f9a59127a679e26d982015e598ef1e12d5"
     },
     {
+      "path": "docs/WORKBUDDY.md",
+      "bytes": 35431,
+      "sha256": "040b4104e15e4f82595ab6d576cf73dce1a94c3cb735439ab927385c9fe00da2"
+    },
+    {
       "path": "docs/en/AGENT_COMPATIBILITY.md",
-      "bytes": 4103,
-      "sha256": "07378e7a632df74813fe6ac9915e708abb8a7d09f05f26c8d8fc21deb56d145b"
+      "bytes": 5142,
+      "sha256": "c3a6418926027dbdaf2622e0487f434c18b157ac74065623a64df1a67e8847f5"
     },
     {
       "path": "docs/en/AGENT_WORKFLOW.md",
@@ -187,13 +192,13 @@
     },
     {
       "path": "docs/podcast/README.md",
-      "bytes": 434,
-      "sha256": "30edf59140a39cb6aea0a5f572e42348d15672c4addfa0cbc76849013559d23f"
+      "bytes": 607,
+      "sha256": "021b9050d1e032971f4fff76175baf346255e6090cde28a179e0a054f0537279"
     },
     {
       "path": "docs/podcast/README.zh-CN.md",
-      "bytes": 1152,
-      "sha256": "09616d1ef44a27c6b769e7e8b58e89cfd19feeadfc727a5ebafcb4db63329e42"
+      "bytes": 1363,
+      "sha256": "3d668ded1e6914feeb7ba65f866f7df5a8c3293a83c49d735d1e8c5c7bdec5f2"
     },
     {
       "path": "engine/__init__.py",
@@ -467,8 +472,8 @@
     },
     {
       "path": "scripts/build_release.py",
-      "bytes": 13065,
-      "sha256": "42649b54ce6319a297fa0d645a55a6928b58fc6f27faa7bb898d28335ca87a29"
+      "bytes": 13090,
+      "sha256": "09fc380b3b8d1a255dc1ceb43887cd8bcd5166442386e93e3aff6922514d1834"
     },
     {
       "path": "scripts/cli.py",

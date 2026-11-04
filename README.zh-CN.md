@@ -131,6 +131,8 @@ cuthere shortcut reset                 # 恢复 F8 / 右 Option
 
 从[播客快速开始](docs/podcast/README.zh-CN.md)进入：配置素材与转写来源，分析、粗剪、审阅文字稿，再导入新的 Premiere 工作序列，录音提意见并生成修订版本。
 
+用 **WorkBuddy** 操作请看[WorkBuddy 用户指南](docs/WORKBUDDY.md)：分清安装、初检/粗剪、双麦、文字稿审阅和 Premiere 交接。WorkBuddy 可使用 Cuthere 的文件与命令协议，但它的整期实机验收仍未完成，不等同于 Cuthere 自身的真实 Mac 证据。
+
 目前支持 25 fps、一个逻辑机位（可分段）、一至两个麦克风，输出分轨为 48 kHz、24-bit PCM。旧版确定性意见执行器的 10 秒区间限制与播客流程分开。
 
 不要求使用 Codex。WorkBuddy、Hermes 等能读写本地文件、运行命令的智能体可以使用同一接口，各产品的实测范围见[兼容说明](docs/AGENT_COMPATIBILITY.md)。全素材库视觉理解与检索属于另外的 2.0 工作。

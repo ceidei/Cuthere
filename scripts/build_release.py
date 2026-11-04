@@ -61,6 +61,7 @@ COMMON_FILES = [
     "docs/TROUBLESHOOTING.md",
     "docs/LICENSING_AND_PRIVACY.md",
     "docs/AGENT_COMPATIBILITY.md",
+    "docs/WORKBUDDY.md",
     "docs/podcast/QUICKSTART.md",
     "docs/podcast/CONFIG.md",
     "docs/podcast/LIMITS.md",

@@ -134,6 +134,8 @@ Include the software versions, reproduction steps and expected versus actual res
 
 Start with the [podcast quick start](docs/podcast/QUICKSTART.md). It covers source configuration, local or precomputed transcription, waveform synchronization, A/B microphone routing, rough-cut decisions, agent review, a new Premiere preview, voice revisions and rollback.
 
+Working with **WorkBuddy**? Read the Chinese [WorkBuddy guide](docs/WORKBUDDY.md) for the role split, installation, review workflow, A/B limits and Premiere handoff. WorkBuddy compatibility does not mean WorkBuddy has completed the same end-to-end acceptance as Cuthere itself.
+
 The podcast workflow currently supports **25 fps**, one logical camera angle with optional split files, and one or two microphones. Rendered audio stems use 48 kHz, 24-bit PCM. The legacy fixed-command review executor's **10 seconds** range limit remains separate from the podcast pipeline.
 
 Codex is not required: the file and CLI protocol can be used by another local agent, including WorkBuddy or Hermes. Individual product integrations have separate test coverage. Full-library visual understanding and retrieval are outside this release and remain separate 2.0 work.

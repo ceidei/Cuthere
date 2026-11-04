@@ -1,27 +1,26 @@
 # 代理兼容
 
-F8采音与意见文件不依赖特定模型。代理需要访问同一台运行 Premiere 的电脑上的工程和工具目录，并能执行本地 Python/命令行（Windows 也可用 PowerShell）；视觉判断还取决于该代理所用模型与可用媒体工具。CLI 与文件契约在 macOS 上相同，只是路径不同（`~/Library/Application Support/Cuthere/`）。
+F8 采音与意见文件本身不依赖特定模型。代理需要访问同一台运行 Premiere 的电脑上的工程和工具目录，并能执行本地 Python/命令行（Windows 也可用 PowerShell）；视觉判断还取决于该代理所用模型与可用媒体工具。CLI 与文件契约在 macOS 上相同，只是路径不同（`~/Library/Application Support/Cuthere/`）。
 
 | 入口 | 当前状态 |
 |---|---|
-| Codex本地应用/CLI | 基础工作流已有中文播客实用记录；1.0在Windows本地Codex桌面环境完成真实F8录音到按意见剪辑及宿主读回；详见RELEASE_STATUS |
-| macOS 上的任何代理 | 自动化检查已在 Apple silicon 运行器上通过，但尚无代理在真实 Mac 上完成整个流程：未在 Premiere 中加载面板，也未验证麦克风、录音快捷键或 TCC 授权 |
-| WorkBuddy本地 | 官方支持本地技能与脚本/CLI；已准备交接说明，尚未完成实机剪辑验收 |
-| 其他本地代理 | 可按相同CLI与文件契约接手，逐个验收 |
-| 仅云端沙箱 | 无法直接读取本地CEP文件桥，需另行建立本地执行器；本版本不提供远程传输 |
+| Codex 本地应用/CLI | 基础工作流已有中文播客实用记录；1.0 在 Windows 本地 Codex 桌面环境完成真实 F8 录音到按意见剪辑及宿主读回，详见[测试与兼容范围](RELEASE_STATUS.md) |
+| 真实 Mac 上的 Cuthere/宿主 | 已在一台 Intel Mac（macOS 13.7.8、Premiere Pro 2024 24.3）完成实体按键、有效麦克风录音、自动保存和真实面板的自动修订保存（自动操作，不代表用户手动点击），以及目标绑定、一秒删改、读回与回退；这是一台机器的范围，不代表所有 Mac。Apple silicon 仍只有历史自动化 CI，没有实体硬件验收 |
+| WorkBuddy 本地 | WorkBuddy 官方支持本地脚本与技能导入；Cuthere 的源码、CLI 与文件协议可供其使用。当前 alpha.8 **尚未完成 WorkBuddy 整期端到端实机验收**；内置 `.agents/skills/cuthere/` 只覆盖已有意见批次的处理，不覆盖整期配置、初检、粗剪、A/B 分轨和文字稿审阅。完整操作见[WorkBuddy 用户指南](WORKBUDDY.md) |
+| 其他本地代理 | 可按相同 CLI 与文件契约接手，逐个验收 |
+| 仅云端沙箱 | 无法直接读取本地 CEP 文件桥，需另行建立本地执行器；本版本不提供远程传输 |
 
-macOS 版本目前只有自动化检查：[macOS 运行 39449546127](https://github.com/ceidei/cuthere/actions/runs/39449546127) 在 Apple silicon 运行器上安装并导入真实 Darwin 运行依赖与 PyObjC，执行安装器 check-only 计划与 48 项沙箱安装/升级/恢复/清理检查，并通过 Python 与 Node 测试。该运行不会启动代理、不打开麦克风、不按下功能键、不经过权限提示，也不在 Premiere 中加载面板，因此真实 Mac 上的剪辑仍未验证。
+真实 Mac 的证据范围见[测试与兼容范围](RELEASE_STATUS.md)：录音保存、自动面板操作、转写准确、结构读回和最终听感是不同结果；自动面板测试不代表用户手动点击，也不证明所有 Mac 硬件或所有代理都适用。早期 Apple silicon CI 仍可作为历史自动化记录，但不能替代实体录音/按键/Premiere 验收。
 
-macOS 上全局录音快捷键需要给承载监听的进程授予辅助功能（部分系统还需输入监控）权限；没有权限时面板按钮仍可录音，代理仍可按意见工作。仓库与测试都不能代替用户授予这些系统权限。
+WorkBuddy 可按其官方说明导入 `.agents/skills/cuthere/` 技能目录；如果技能被复制到独立目录，先向代理提供本工具源码/安装位置及工程目录。整个平台源码 ZIP 是安装包，不是 WorkBuddy 可上传的技能包；两者不要混称。整期播客需要把[WorkBuddy 用户指南](WORKBUDDY.md)和 Cuthere 工具目录一起交给代理，而不能声称现有 skill 已覆盖全部播客任务。
 
-Codex可打开本源码目录读取AGENTS.md和仓库技能。WorkBuddy可按其官方说明导入 `.agents/skills/cuthere/` 技能目录；若被复制至独立目录，先向代理提供本工具源码/安装位置及工程目录。也可直接将`AGENT_HANDOFF.md`交给代理，并要求阅读工具目录中的`docs/AGENT_WORKFLOW.md`。
+“发送本批意见”只生成文件包；`handoff` 只生成接手提示。两者都不会自动启动代理、创建聊天或发送消息。WorkBuddy 本地技能试用与连接器市场上架是不同交付，本版本不声称已经符合市场上架条件。
 
-当前“发送本批意见”只生成文件包；`handoff`生成接手提示。两者都不会自动启动代理、创建新聊天或发送消息。WorkBuddy本地技能试用与连接器市场上架是不同交付，本版本不声称已经符合市场上架条件。
+WorkBuddy 验收程序：在隔离的 25 fps 测试工程中，准备素材和转录 → 初检/粗剪 → 读取文字审阅请求并写逐块回应 → 明确短删除 dry-run → 新 candidate → 桥发布 → 读回 → 回退，再验证一条复杂中文意见，记录软件/模型版本与证据。通过后才能把该产品状态改为已验证。
 
-WorkBuddy验收：在隔离的25fps测试工程中，导入说明→读取一批意见→明确短删除dry-run→新候选→桥发布→读回→回退，再验证一条复杂中文意见，记录软件/模型版本与证据。通过后才能把兼容状态改为已验证。
-
-官方依据（2026-10-20核查）：
+官方依据（WorkBuddy 页面 2026-11-04 核对）：
 
 - [Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
-- [WorkBuddy技能](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
-- [WorkBuddy连接器与CLI](https://open.workbuddy.cn/docs/connector)
+- [WorkBuddy 技能/添加与上传技能](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
+- [WorkBuddy 权限模式](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Permission-Modes)
+- [WorkBuddy 创建任务](https://www.codebuddy.cn/docs/workbuddy/Create-Task)
