@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceidei.github.io/cuthere/schemas/podcast/edl.schema.json",
+  "title": "Cut Here podcast EDL",
+  "type": "object",
+  "required": ["schema_version", "project_id", "fps", "source_map", "segments", "timeline", "operations", "duration_seconds"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {"const": "podcast-edl/1.1"},
+    "project_id": {"type": "string"},
+    "fps": {"enum": [25]},
+    "source_map": {"type": "object"},
+    "segments": {"type": "array"},
+    "timeline": {"type": "array"},
+    "operations": {"type": "array"},
+    "duration_seconds": {"type": "number", "minimum": 0}
+  }
+}

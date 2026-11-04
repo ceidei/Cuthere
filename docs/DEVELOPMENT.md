@@ -29,7 +29,7 @@ sh tests/shell/installer_tests.sh          # 沙箱目录，不写真实扩展�
 
 ## 持续集成
 
-两个工作流在推送到 `main`、`feature/macos-english` 以及创建拉取请求时运行。各项检查相互独立：某一项失败时其他检查仍会执行，任何一项失败都会使工作流失败。没有任何步骤使用 `continue-on-error`；自身依赖安装失败的检查会按名称跳过，而不是静默通过。
+两个工作流在推送到 `main`、`feature/macos-english`、`feature/podcast-release-20261101` 以及创建拉取请求时运行。各项检查相互独立：某一项失败时其他检查仍会执行，任何一项失败都会使工作流失败。没有任何步骤使用 `continue-on-error`；自身依赖安装失败的检查会按名称跳过，而不是静默通过。
 
 | 工作流 | 运行器 | 检查内容 |
 |---|---|---|
@@ -49,7 +49,7 @@ python scripts/build_release.py --platform macos
 python scripts/build_release.py --platform windows
 ```
 
-压缩包不包含测试套件、运行记录或模型权重。每个压缩包旁的 `.sha256` 和 `.manifest.json` 是该压缩包的权威校验记录；仓库根的 `FILE_MANIFEST.json` 只描述公开源码树。
+压缩包包含安装与面板检查脚本，不包含完整的 Python 测试套件、私人运行记录或模型权重。每个压缩包旁的 `.sha256` 和 `.manifest.json` 是该压缩包的权威校验记录；仓库根的 `FILE_MANIFEST.json` 只描述公开源码树。
 
 ## 提交修改
 

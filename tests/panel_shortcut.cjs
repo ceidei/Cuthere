@@ -154,6 +154,15 @@ function makePanel({ legacyHotkey = null, storedShortcut = null, statusAge = 0 }
     reply(command, result) {
       files.set(norm(IPC_ROOT + '/outbox/' + command.request_id + '.json'),
         JSON.stringify({ request_id: command.request_id, ok: true, result }));
+      // A real helper persists the accepted value before replying. Mirror that
+      // here so a periodic refresh cannot mistake the in-memory test file for a
+      // stale CLI value and undo the panel's successful readback.
+      if (result && result.binding) {
+        files.set(norm(APP_ROOT + '/shortcut.json'), JSON.stringify({
+          binding: result.binding, display: result.display, source: result.source,
+          status: result.status || 'ok', updated_at: new Date().toISOString(),
+        }));
+      }
     },
     replyError(command, code, message) {
       files.set(norm(IPC_ROOT + '/outbox/' + command.request_id + '.json'),
@@ -300,4 +309,92 @@ test('a fresh panel without an old preference migrates nothing', () => {
   f.start();
   f.tick(3);
   assert.equal(f.lastCommand('shortcut_migrate'), undefined);
+});
+
+test('panel exposes manual shortcut entry and a point-mode record button', () => {
+  const html = fs.readFileSync(path.join(panel, 'index.html'), 'utf8');
+  const code = fs.readFileSync(path.join(panel, 'js/review_panel.js'), 'utf8');
+  for (const id of ['ptt-manual', 'ptt-manual-save', 'ptt-preset-normal', 'ptt-capture-sink', 'ptt-record']) {
+    assert.match(html, new RegExp(`id="${id}"`), `missing fallback control ${id}`);
+  }
+  assert.match(html, /按键录入/);
+  assert.match(code, /function applyShortcutBinding\(/);
+  assert.match(code, /function saveManualShortcut\(/);
+  assert.match(code, /function focusShortcutSink\(/);
+  assert.match(code, /开始录音（点按）/);
+});
+
+test('manual shortcut entry sends shortcut_set and adopts the helper readback', () => {
+  const f = makePanel({ storedShortcut: { binding: 'F8', display: 'F8', source: 'cli' } });
+  f.start();
+  f.tick();
+  assert.equal(f.node('ptt-shortcut-display').textContent, 'F8');
+  f.node('ptt-manual').value = 'Ctrl+Shift+K';
+  f.node('ptt-manual-save').click();
+  const command = f.lastCommand('shortcut_set');
+  assert.ok(command, 'manual entry must go through the helper, not a private preference');
+  assert.equal(command.payload.binding, 'Ctrl+Shift+K');
+  assert.equal(f.node('ptt-shortcut-display').textContent, 'F8', 'nothing is adopted before readback');
+  assert.equal(f.arm().shortcut, 'F8');
+  f.reply(command, {
+    binding: 'Control+Shift+K', display: 'Ctrl+Shift+K', source: 'panel', status: 'ok',
+    effective: 'Control+Shift+K', pending: false, config_path: APP_ROOT + '/shortcut.json',
+  });
+  f.tick(3);
+  assert.equal(f.node('ptt-shortcut-display').textContent, 'Ctrl+Shift+K');
+  assert.match(f.node('ptt-shortcut-hint').textContent, /面板设置/);
+  assert.equal(f.arm().shortcut, 'Control+Shift+K');
+  assert.equal(f.node('ptt-manual').value, '', 'a successful save clears the input');
+});
+
+test('a rejected manual shortcut does not overwrite the displayed or armed value', () => {
+  const f = makePanel({ storedShortcut: { binding: 'F9', display: 'F9', source: 'cli' } });
+  f.start();
+  f.tick();
+  assert.equal(f.node('ptt-shortcut-display').textContent, 'F9');
+  f.node('ptt-manual').value = 'Ctrl+Shift+K';
+  f.node('ptt-manual-save').click();
+  const command = f.lastCommand('shortcut_set');
+  f.replyError(command, 'reserved_escape', '这个组合不可用');
+  f.tick(3);
+  assert.equal(f.node('ptt-shortcut-display').textContent, 'F9', 'a refused value is never displayed as saved');
+  assert.equal(f.arm().shortcut, 'F9', 'a refused value is never written to the arm file');
+  assert.match(f.node('notice').textContent, /这个组合不可用/);
+  assert.doesNotMatch(f.node('notice').textContent, /已设为/);
+  assert.equal(f.node('ptt-manual').value, 'Ctrl+Shift+K', 'the user can correct and retry');
+  assert.equal(f.lastCommand('shortcut_set').request_id, command.request_id, 'no retry or extra write is issued');
+});
+
+test('old CEP modifier edges still produce a visible candidate and save', () => {
+  const f = makePanel();
+  f.start();
+  f.tick();
+  f.node('ptt-record').click();
+  assert.equal(f.arm().enabled, false, 'capture must disable hold-to-record');
+  // CEP can report a modifier edge as key=Unidentified/code=KeyA with only
+  // the modifier flags changed. Those events must show a partial candidate,
+  // not be mistaken for the main key A.
+  f.keydown({ key: 'Unidentified', code: 'KeyA', ctrlKey: true });
+  assert.match(f.node('ptt-shortcut-hint').textContent, /已按下/);
+  assert.equal(f.node('ptt-save').disabled, true);
+  f.keydown({ key: 'Unidentified', code: 'KeyA', ctrlKey: true, shiftKey: true });
+  f.keydown({ key: 'K', code: 'KeyK', ctrlKey: true, shiftKey: true });
+  assert.equal(f.node('ptt-shortcut-display').textContent, 'Ctrl+Shift+K');
+  assert.equal(f.node('ptt-save').disabled, false);
+  f.keyup({ key: 'K', code: 'KeyK', ctrlKey: true, shiftKey: true });
+  f.node('ptt-save').click();
+  const command = f.lastCommand('shortcut_set');
+  assert.equal(command.payload.binding, 'Control+Shift+K');
+});
+
+test('Escape cancels a partial capture and keeps the old value', () => {
+  const f = makePanel({ storedShortcut: { binding: 'F9', display: 'F9', source: 'cli' } });
+  f.start();
+  f.tick();
+  f.node('ptt-record').click();
+  f.keydown({ key: 'Unidentified', code: 'KeyA', ctrlKey: true });
+  f.keydown({ key: 'Escape', code: 'Escape' });
+  assert.equal(f.hasKeyListener(), false);
+  assert.equal(f.node('ptt-shortcut-display').textContent, 'F9');
+  assert.equal(f.lastCommand('shortcut_set'), undefined);
 });

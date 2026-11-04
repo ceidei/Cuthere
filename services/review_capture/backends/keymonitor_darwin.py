@@ -41,9 +41,11 @@ thread; polling never blocks on the callback.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -219,6 +221,17 @@ class DarwinKeyMonitor:
         self._cancels = 0
         self._consumed_cancels = 0
         self._last_event: dict[str, Any] | None = None
+        #: Optional normalized edge observer used only by the bounded helper
+        #: learning mode. It is set and cleared by PushToTalk; no observer means
+        #: no extra work and no retained events.
+        self._event_observer = None
+        #: Bounded temporary diagnostic. This is deliberately off by default:
+        #: only the explicitly authorized RightControl code is retained, and
+        #: only until the deadline; no other keycode may enter this history.
+        self._recent_events: list[dict[str, Any]] = []
+        self._diagnostic_code: int | None = None
+        self._diagnostic_until = 0.0
+        self._arm_right_control_diagnostic_from_env()
         self._tap = None
         self._source = None
         self._run_loop = None
@@ -502,13 +515,33 @@ class DarwinKeyMonitor:
         """True once the backend reported a fatal error and should be recreated."""
         return self._error is not None
 
+    def _input_monitoring(self) -> bool | None:
+        """Ask macOS whether this process can receive events from an event tap.
+
+        Creating a listen-only tap can succeed while Input Monitoring is denied;
+        in that state the tap exists but silently delivers no events. The old
+        diagnostic hard-coded "permission: ok", which hid exactly this case.
+        """
+        probe = getattr(self._quartz, "CGPreflightListenEventAccess", None)
+        if not callable(probe):
+            return None
+        try:
+            return bool(probe())
+        except Exception:
+            return None
+
     def health(self) -> dict[str, Any]:
         """Diagnostic snapshot for status.json and ptt_key_diagnostic.json."""
         with self._lock:
+            diagnostic_active = self._diagnostic_active_locked()
+            diagnostic_expires_in = (
+                max(0.0, self._diagnostic_until - time.monotonic())
+                if diagnostic_active else 0.0)
             return {
                 "backend": BACKEND_NAME,
                 "platform": "darwin",
                 "state": self._tap_state,
+                "input_monitoring": self._input_monitoring(),
                 "armed": (self._thread is not None and not self._closed and self._error is None
                           and not self._needs_reenable),
                 "hotkey_armed": self._hotkey_armed,
@@ -531,6 +564,12 @@ class DarwinKeyMonitor:
                 "active_key": self._active,
                 "chord_avoided": self._avoided,
                 "last_event": dict(self._last_event) if self._last_event else None,
+                "right_control_diagnostic": {
+                    "active": diagnostic_active,
+                    "code": self._diagnostic_code,
+                    "expires_in_seconds": round(diagnostic_expires_in, 1),
+                },
+                "recent_events": list(self._recent_events[-20:]) if diagnostic_active else [],
             }
 
     def register(self, key: str) -> bool:
@@ -556,7 +595,79 @@ class DarwinKeyMonitor:
             return False
         return is_premiere_frontmost(self._appkit.NSWorkspace.sharedWorkspace())
 
-    # -- event handling -------------------------------------------------
+    # -- temporary RightControl diagnostic -------------------------------
+    RIGHT_CONTROL_DIAGNOSTIC_CODE = 0x3E
+
+    def _arm_right_control_diagnostic_from_env(self) -> None:
+        raw = os.environ.get("CUTHERE_RIGHT_CONTROL_DIAGNOSTIC_SECONDS", "")
+        try:
+            seconds = float(raw)
+        except (TypeError, ValueError):
+            return
+        if seconds > 0:
+            self.start_right_control_diagnostic(seconds)
+
+    def start_right_control_diagnostic(self, seconds: float = 120.0) -> dict[str, Any]:
+        """Enable the bounded, opt-in RightControl-only edge history."""
+        seconds = max(1.0, min(float(seconds), 900.0))
+        with self._lock:
+            self._diagnostic_code = self.RIGHT_CONTROL_DIAGNOSTIC_CODE
+            self._diagnostic_until = time.monotonic() + seconds
+            self._recent_events = []
+        return {"enabled": True, "code": self.RIGHT_CONTROL_DIAGNOSTIC_CODE,
+                "expires_in_seconds": seconds}
+
+    def stop_right_control_diagnostic(self) -> dict[str, Any]:
+        with self._lock:
+            self._diagnostic_code = None
+            self._diagnostic_until = 0.0
+            self._recent_events = []
+        return {"enabled": False}
+
+    def _diagnostic_active_locked(self) -> bool:
+        if self._diagnostic_code is None:
+            return False
+        if time.monotonic() > self._diagnostic_until:
+            self._diagnostic_code = None
+            self._diagnostic_until = 0.0
+            self._recent_events = []
+            return False
+        return True
+
+    def _record_event(self, kind: str, code: int, name: str | None, down: bool | None,
+                      flags: int | None = None) -> None:
+        # This history is not a product feature. It exists only for an explicitly
+        # started, bounded RightControl probe; every other keycode is dropped.
+        with self._lock:
+            if not self._diagnostic_active_locked():
+                return
+            if int(code) != self._diagnostic_code:
+                return
+            entry = {"at": _utc_now(), "kind": kind, "code": int(code),
+                     "name": name, "down": down, "hotkey_armed": self._hotkey_armed,
+                     "snapshot": [bool(self._snapshot[0]), bool(self._snapshot[1])],
+                     "active_key": self._active}
+            if flags is not None:
+                entry["flags"] = int(flags)
+            self._recent_events.append(entry)
+            if len(self._recent_events) > 40:
+                self._recent_events = self._recent_events[-40:]
+
+    def set_event_observer(self, observer: Any) -> None:
+        with self._lock:
+            self._event_observer = observer if callable(observer) else None
+
+    def _notify_observer(self, payload: dict[str, Any]) -> None:
+        with self._lock:
+            observer = self._event_observer
+        if observer is None:
+            return
+        try:
+            observer(payload)
+        except Exception:
+            # Learning must never break the event tap or normal arming.
+            pass
+
     def _handle_event(self, Quartz: Any, event_type: int, event: Any) -> None:
         # Disable notifications arrive through the same callback. They must be
         # handled before any keycode field is read: those events carry no key.
@@ -570,7 +681,14 @@ class DarwinKeyMonitor:
             return
         code = int(Quartz.CGEventGetIntegerValueField(event, Quartz.kCGKeyboardEventKeycode))
         if event_type == Quartz.kCGEventFlagsChanged:
-            self.modifier_changed(code, int(Quartz.CGEventGetFlags(event)))
+            flags = int(Quartz.CGEventGetFlags(event))
+            self._notify_observer({"kind": "flags", "code": code,
+                                   "name": MODIFIER_NAMES.get(code), "flags": flags,
+                                   "at": _utc_now()})
+            self.modifier_changed(code, flags)
+            last = self._last_event or {}
+            if last.get("code") == code and last.get("kind") == "modifier":
+                self._record_event("modifier", code, last.get("name"), last.get("down"), flags)
         elif event_type == Quartz.kCGEventKeyDown:
             repeat = False
             try:
@@ -578,10 +696,18 @@ class DarwinKeyMonitor:
                     event, Quartz.kCGKeyboardEventAutorepeat))
             except Exception:
                 repeat = False
-            self.feed(code, True, modifiers=self._tap_modifiers(int(Quartz.CGEventGetFlags(event))),
-                      autorepeat=repeat)
+            flags = int(Quartz.CGEventGetFlags(event))
+            self._notify_observer({"kind": "key", "code": code, "name": KEY_NAMES.get(code),
+                                   "down": True, "repeat": repeat, "flags": flags,
+                                   "at": _utc_now()})
+            self.feed(code, True, modifiers=self._tap_modifiers(flags), autorepeat=repeat)
+            self._record_event("key", code, KEY_NAMES.get(code), True, flags)
         elif event_type == Quartz.kCGEventKeyUp:
-            self.feed(code, False, modifiers=self._tap_modifiers(int(Quartz.CGEventGetFlags(event))))
+            flags = int(Quartz.CGEventGetFlags(event))
+            self._notify_observer({"kind": "key", "code": code, "name": KEY_NAMES.get(code),
+                                   "down": False, "flags": flags, "at": _utc_now()})
+            self.feed(code, False, modifiers=self._tap_modifiers(flags))
+            self._record_event("key", code, KEY_NAMES.get(code), False, flags)
 
     def _tap_modifiers(self, flags: int) -> tuple[str, ...]:
         """Modifier snapshot for a key event.
@@ -637,7 +763,8 @@ class DarwinKeyMonitor:
         self._modifier_state_known = True
         return True
 
-    def _resolve_modifier_down_locked(self, name: str, code: int, family_active: bool) -> bool | None:
+    def _resolve_modifier_down_locked(self, name: str, code: int, family_active: bool,
+                                      *, allow_family_fallback: bool = True) -> bool | None:
         """Whether this ``flagsChanged`` event is a press of ``name``'s side.
 
         A cleared family flag is definitive: that family has no key down, so the
@@ -651,10 +778,30 @@ class DarwinKeyMonitor:
         """
         if not family_active:
             return False
+        was_known = self._modifier_state_known
         native = self._native_key_state(code)
         if native is not None:
             self._modifier_state_known = True
-            return native
+            if native:
+                return True
+            # Some non-standard keyboards report a false side-specific native
+            # state for the first Control edge even though the aggregate Control
+            # flag is set. With no other side of this family tracked, that flag
+            # can only be this side going down; treating it as a release makes
+            # Right Control silently unusable. A side already tracked as down is
+            # still a release, and an opposite-down side stays ambiguous.
+            #
+            # Do not apply this fallback when the pre-event side state was
+            # unknown (re-arm after a blind interval or a missed edge): a stale
+            # family flag must not fabricate a new take.
+            if allow_family_fallback and was_known and name not in self._modifiers:
+                family = modifier_base(name)
+                same_family_down = any(
+                    entry != name and modifier_base(entry) == family
+                    for entry in self._modifiers)
+                if not same_family_down:
+                    return True
+            return False
         if name in self._modifiers:
             return False
         if not self._modifier_state_known:
@@ -679,10 +826,12 @@ class DarwinKeyMonitor:
                 # The tap keeps observing while hold-to-record is disarmed; those
                 # edges belong to other applications and must not be latched.
                 return
-            if not self._modifier_state_known:
+            was_known = self._modifier_state_known
+            if not was_known:
                 self._reconcile_modifier_state_locked()
             family_active = bool(flags & MODIFIER_FLAGS[modifier_base(name)])
-            down = self._resolve_modifier_down_locked(name, code, family_active)
+            down = self._resolve_modifier_down_locked(
+                name, code, family_active, allow_family_fallback=was_known)
             if down is None:
                 self._last_event = {"kind": "modifier_unknown", "code": code,
                                     "name": name, "family_active": family_active,

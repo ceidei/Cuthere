@@ -50,19 +50,27 @@ sys.path.insert(0, str(RELEASE_ROOT))
 from services import platform_paths  # noqa: E402
 
 SUPPORTED_PYTHON = (3, 11)
-CODE_DIRS = ("engine", "services", "scripts", "docs")
+CODE_DIRS = ("engine", "services", "scripts", "docs", "podcast_pipeline")
 DEFAULT_MODELS = ("tiny", "base", "small", "medium")
 DEFAULTS_DOMAIN_PREFIX = "com.adobe.CSXS."
 OPTIONAL_REQUIREMENTS = RELEASE_ROOT / "requirements-macos-optional.txt"
+MACOS_REQUIREMENTS = RELEASE_ROOT / "requirements-macos.txt"
+INTEL_REQUIREMENTS = RELEASE_ROOT / "requirements-macos-intel.txt"
 LANGUAGE_PATTERN = re.compile(r"^(auto|[a-z]{2,3}([_-][A-Za-z0-9]{2,8})*)$")
-# This first experimental macOS candidate is scoped to Apple silicon + macOS 14.
-# The pinned runtime set cannot be installed on an Intel Mac: official PyPI
-# metadata for onnxruntime==1.31.0 lists macOS wheels only for macOS 14+ arm64
-# (no macOS x86_64 wheel), and the av==18.1.0 arm64 wheel also targets macOS 14.
-# The exact wheel lists were captured by an independent review in
-# pypi-wheel-evidence.json; the public URLs below are what the guide cites.
+# Two evidence-backed macOS profiles. The default is Apple silicon + macOS 14:
+# official PyPI metadata for onnxruntime==1.31.0 lists macOS wheels only for
+# macOS 14+ arm64. The conditional Intel profile is x86_64 + macOS 13+ with the
+# separate pins below. The exact wheel lists were captured by an independent
+# review in pypi-wheel-evidence.json; the public URLs below are what the guide
+# cites.
 MINIMUM_MACOS = (14, 0)
 MINIMUM_MACOS_TEXT = "14.0"
+# Conditional Intel profile: the common arm64 set cannot be installed, but an
+# Intel-runnable set exists (see requirements-macos-intel.txt). It is pinned to
+# onnxruntime 1.23.2 (last macOS 13 x86_64 wheel), tokenizers 0.20.3 and
+# huggingface_hub 0.28.1 (no mandatory hf-xet); all other pins are unchanged.
+MINIMUM_MACOS_INTEL = (13, 0)
+MINIMUM_MACOS_INTEL_TEXT = "13.0"
 MACOS_WHEEL_EVIDENCE = {
     "onnxruntime==1.31.0": {
         "url": "https://pypi.org/project/onnxruntime/1.31.0/#files",
@@ -70,11 +78,23 @@ MACOS_WHEEL_EVIDENCE = {
     },
     "av==18.1.0": {
         "url": "https://pypi.org/project/av/18.1.0/#files",
-        "detail": "arm64 wheel is macosx_14_0_arm64; the Intel wheel does not help while onnxruntime has no Intel macOS wheel",
+        "detail": "arm64 wheel is macosx_14_0_arm64; the Intel wheel does not help for the arm64 set",
     },
     "PyObjC 11.1": {
         "url": "https://pypi.org/project/PyObjC-Framework-Quartz/11.1/#files",
         "detail": "universal2 wheels; the optional key backend still needs macOS permissions",
+    },
+    "onnxruntime==1.23.2 (Intel)": {
+        "url": "https://pypi.org/project/onnxruntime/1.23.2/#files",
+        "detail": "last line with cp311-macosx_13_0_x86_64 wheels for the conditional Intel profile",
+    },
+    "tokenizers==0.20.3 (Intel)": {
+        "url": "https://pypi.org/project/tokenizers/0.20.3/#files",
+        "detail": "last line with a macOS x86_64 cp311 wheel",
+    },
+    "huggingface_hub==0.28.1 (Intel)": {
+        "url": "https://pypi.org/project/huggingface-hub/0.28.1/#files",
+        "detail": "pure-Python and does not require hf-xet, which has no Intel macOS wheel",
     },
 }
 # GPU switches that made the panel render on Windows. CEP on macOS uses its own
@@ -241,12 +261,18 @@ def _version_tuple(text: str) -> tuple[int, ...]:
     return tuple(parts)
 
 
+def runtime_requirements(support: dict[str, Any]) -> Path:
+    """The pinned dependency set for the selected macOS profile."""
+    return INTEL_REQUIREMENTS if support.get("profile") == "intel" else MACOS_REQUIREMENTS
+
+
 def host_support(info: dict[str, str] | None = None) -> dict[str, Any]:
     """Is this host inside the evidence-backed scope of the candidate?
 
-    The pinned runtime cannot be installed on an Intel Mac and the arm64 wheels
-    require macOS 14, so an unsupported host is refused *before* anything is
-    written instead of failing halfway through pip.
+    Two profiles are supported: Apple silicon on macOS 14+ (the default set) and
+    a conditional Intel x86_64 profile on macOS 13+ that uses its own pinned
+    dependency file. Unsupported hosts are refused *before* anything is written
+    instead of failing halfway through pip.
     """
     info = dict(info or host_platform_info())
     machine = str(info.get("machine") or "").lower()
@@ -254,23 +280,41 @@ def host_support(info: dict[str, str] | None = None) -> dict[str, Any]:
     version_text = str(info.get("macos_version") or "")
     version = _version_tuple(version_text)
     problems: list[str] = []
+    profile = "unsupported"
     if system != "Darwin":
         problems.append(f"the host is {system or 'unknown'}, not macOS")
-    else:
-        if machine not in {"arm64", "aarch64"}:
-            problems.append(f"the CPU is {machine or 'unknown'}; onnxruntime==1.31.0 has no macOS Intel wheel")
+    elif machine in {"arm64", "aarch64"}:
+        profile = "arm64"
         if not version or version < MINIMUM_MACOS:
             problems.append(
                 f"macOS {version_text or 'unknown'} is older than {MINIMUM_MACOS_TEXT}; the pinned "
                 "onnxruntime==1.31.0 arm64 wheel requires macOS 14.0"
             )
+    elif machine == "x86_64":
+        profile = "intel"
+        if not version or version < MINIMUM_MACOS_INTEL:
+            problems.append(
+                f"macOS {version_text or 'unknown'} is older than {MINIMUM_MACOS_INTEL_TEXT}; the "
+                "conditional Intel profile's onnxruntime==1.23.2 wheel requires macOS 13.0"
+            )
+    else:
+        problems.append(f"the CPU is {machine or 'unknown'}; supported profiles are arm64 and x86_64")
+    minimum = ("Intel (x86_64) on macOS 13.0 or later (conditional Intel profile)"
+               if profile == "intel"
+               else "Apple silicon (arm64) on macOS 14.0 or later")
+    if profile == "unsupported":
+        minimum = ("Apple silicon (arm64) on macOS 14.0 or later, or Intel (x86_64) on "
+                   "macOS 13.0 or later (conditional Intel profile)")
     return {
         "supported": not problems,
+        "profile": profile,
+        "conditional": profile == "intel",
         "system": system,
         "machine": machine,
         "macos_version": version_text,
-        "minimum": "Apple silicon (arm64) on macOS 14.0 or later",
+        "minimum": minimum,
         "reason": "; ".join(problems),
+        "requirements": str(runtime_requirements({"profile": profile})),
         "evidence": {name: entry["url"] for name, entry in MACOS_WHEEL_EVIDENCE.items()},
     }
 
@@ -491,7 +535,8 @@ def build_plan(options: Options, *, host: HostCommands | None = None,
         "bridge": str(bridge),
         "python": {"interpreter": str(python) if python else None, "note": python_note,
                    "venv": str(runtime / "versions" / f"f8-{version()}-<stamp>" / "venv"),
-                   "requirements": "requirements-macos.txt",
+                   "dependency_profile": support["profile"],
+                   "requirements": runtime_requirements(support).name,
                    "optional": "requirements-macos-optional.txt (PyObjC key backend; a failed optional "
                                "install is reported in the receipt and does not abort the install)"},
         "defaults": defaults_plan(options),
@@ -502,10 +547,11 @@ def build_plan(options: Options, *, host: HostCommands | None = None,
         "language_source": language_source,
         "cli": {"wrapper": str(runtime / "bin" / "cuthere")},
         "steps": [
-            "verify the host is Apple silicon on macOS 14 or later (clear refusal before any change)",
+            "verify the host profile (Apple silicon on macOS 14+, or conditional Intel on macOS 13+; clear refusal before any change)",
             "verify Python 3.11 (and FFmpeg when present)",
             "create the versioned runtime folder and copy engine/, services/, scripts/, docs/, VERSION",
-            "create an isolated venv and install requirements-macos.txt, then try the optional PyObjC key backend",
+            f"create an isolated venv and install {runtime_requirements(support).name}, "
+            "then try the optional PyObjC key backend",
             ("download and verify the transcription model" if options.download_model
              else "check the transcription model cache; warn (do not fail) when it is not prepared"),
             "write runtime.json into the staged panel and remove the Windows-only CEF switches",
@@ -605,6 +651,7 @@ def install(options: Options, *, host: HostCommands | None = None,
             "Nothing was changed."
         )
     extension, runtime, bridge = runtime_roots(options)
+    requirements = runtime_requirements(support)
     python, python_note = find_python(options.python, host=host)
     if python is None:
         raise InstallError(f"Python 3.11 is required: {python_note}. Nothing was changed.")
@@ -668,8 +715,8 @@ def install(options: Options, *, host: HostCommands | None = None,
         if options.skip_dependencies:
             note("dependencies: skipped (--skip-dependencies)")
         else:
-            requirements = RELEASE_ROOT / "requirements-macos.txt"
-            note(f"installing dependencies from {requirements.name}")
+            note(f"installing dependencies from {requirements.name} "
+                 f"(dependency profile: {support['profile']})")
             completed = host.run_python([str(venv_python), "-m", "pip", "install", "--disable-pip-version-check",
                                          "-r", str(requirements)], timeout=3600)
             (version_root / "pip.log").write_text((completed.stdout or "") + (completed.stderr or ""), encoding="utf-8")
@@ -704,15 +751,22 @@ def install(options: Options, *, host: HostCommands | None = None,
             if completed.returncode != 0:
                 raise InstallError("model download failed; the previous panel is still in place")
             model_status = "downloaded"
-        note("checking the model cache")
+        note("checking transcription module imports and model cache")
         verify = host.run_python([
             str(venv_python), "-c",
             "import sys; sys.path.insert(0, sys.argv[1]);"
             "from scripts.transcribe_review_batch import find_cached_model;"
+            "from services.review_capture.audio_quality import evaluate;"
             "print(find_cached_model(sys.argv[2]))",
             str(version_root / "code"), options.model,
         ], timeout=300)
         if verify.returncode != 0:
+            error_text = (verify.stderr or verify.stdout or "").strip()
+            if "ModuleNotFoundError" in error_text or "ImportError" in error_text:
+                raise InstallError(
+                    "installed transcription module import failed; the previous panel is still in place: "
+                    + error_text
+                )
             if options.download_model:
                 raise InstallError(
                     "the transcription model was downloaded but is still not cached; nothing was replaced"
@@ -788,6 +842,8 @@ def install(options: Options, *, host: HostCommands | None = None,
             "language": language,
             "language_source": language_source,
             "host_support": support,
+            "dependency_profile": support["profile"],
+            "requirements": str(requirements),
             "optional_dependencies": {"key_backend": optional_status},
             "panel_manifest": manifest_status,
             "cep_version": options.cep_version,

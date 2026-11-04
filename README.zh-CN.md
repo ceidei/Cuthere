@@ -1,12 +1,15 @@
 # Cuthere · 剪这儿
 
-**在 Premiere 里说出修改意见，让智能体接着剪。**
+**先粗剪播客、审阅文字剪辑稿，再在 Premiere 里说出修改意见。**
 
 按住录音快捷键说话，松开后自动保存录音、转写和时间线位置。提完一批意见，交给本地 Codex 等智能体，结合工程与音视频内容生成新的剪辑版本。
 
-当前版本：**1.1.0-alpha.6**。Windows 1.0.1 为稳定参考版本，macOS 为实验性版本。两平台自动化检查已通过；没有在真实 Mac 上配合 Premiere、麦克风与实体按键完成验收。[Windows 稳定版](https://github.com/ceidei/cuthere/releases/latest) · [macOS 实验版](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.6) · [测试与兼容范围](docs/RELEASE_STATUS.md) · [English README](README.md)
+当前版本：**1.1.0-alpha.7（实验性候选）**，Windows **1.0.1** 仍为稳定版。录音与位置保存已在真实 Mac 硬件上验证：Intel、macOS 13.7.8、Premiere Pro 2024 24.3，包含实体按键和麦克风。当前候选还通过了真实 Mac 面板的自动修订保存，以及明确一秒删改、Premiere 读回与回退检查。转写存在误识别，使用时需回听并修订。Apple silicon / macOS 14 及以上的既有证据是历史自动化 CI，没有宣称完成实体录音或 Premiere 验收。[Windows 稳定版](https://github.com/ceidei/cuthere/releases/latest) · [播客预览版 · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7) · [测试与兼容范围](docs/RELEASE_STATUS.md) · [English README](README.md)
 
 ## 功能
+
+- **播客粗剪**：对齐一个机位和一至两个麦克风，保留 A/B 发言证据与原片、新片的时间对应。
+- **自动审阅文字剪辑稿**：让智能体结合带时间的对白检查取舍，核验返回结果，保留待确认问题。
 
 - **边看边提意见**：按住录音、松开保存，关联播放头、所选片段或时间区间。
 - **自己的录音键**：Windows 默认 **F8**，macOS 默认 **右 Option**；也可换成其他支持的功能键、字母、数字或组合。面板里能改，本地智能体也能用 `cuthere shortcut set ...` 改，两者共用同一份设置。
@@ -29,9 +32,9 @@
 | 媒体处理 | FFmpeg，供智能体处理和检查音视频 |
 | 智能体 | 可访问本机文件并执行命令的 Codex 或其他本地智能体 |
 
-### 交给 Codex 安装
+### 交给本地智能体安装
 
-下载并解压[安装包](https://github.com/ceidei/cuthere/releases/latest)，把文件夹交给本地 Codex，发送：
+使用播客粗剪和文字剪辑稿审阅，请下载 [1.1.0-alpha.7 实验版](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7)中对应系统的源码安装包。解压后，把文件夹交给能够读取本机文件、运行命令的智能体，发送：
 
 > 请阅读 README.md，帮我安装 Cuthere，准备转写模型，并检查录音、转写和 Premiere 连接。使用独立测试工程验证，保留现有工程和插件备份。
 
@@ -57,19 +60,19 @@
 候选源码包解压后，在包含 `install.sh` 的目录运行：
 
 ```bash
-unzip cuthere-1.1.0-alpha.6-macos-source.zip -d cuthere-1.1.0-alpha.6-macos-source
-cd cuthere-1.1.0-alpha.6-macos-source
+unzip cuthere-1.1.0-alpha.7-macos-source.zip -d cuthere-1.1.0-alpha.7-macos-source
+cd cuthere-1.1.0-alpha.7-macos-source
 
 ./install.sh --check-only   # 检查 Python 3.11、FFmpeg、CEP 目录、磁盘与主机范围
 ./install.sh                # 默认：只打印计划，不写盘
 ./install.sh --apply        # 为当前用户安装
 ```
 
-本候选仅面向 **Apple silicon（arm64）且系统为 macOS 14 或更新版本** 的 Mac。锁定的运行依赖无法安装到 Intel Mac，因此安装器会在写入任何文件之前拒绝不支持的 CPU 或系统版本。权限、功能键冲突与排查见 [docs/MACOS.md](docs/MACOS.md)。
+本候选支持 **Apple silicon（arm64）且系统为 macOS 14 或更新版本** 的 Mac，并提供 **macOS 13.0 或更新版本的 Intel（x86_64）条件兼容配置**（使用独立的依赖锁定文件）。安装器按 CPU 选择配置，并在写入任何文件之前拒绝不支持的 CPU 或系统版本。权限、功能键冲突与排查见 [docs/MACOS.md](docs/MACOS.md)。
 
 本源码树中的安装器默认同时写入 **CEP 11（Premiere Pro 2024）** 与 **CEP 12（Premiere Pro 2025）** 的开发扩展加载设置，覆盖两个版本所需的加载设置；面板不出现仍可能有其他原因。`./install.sh --apply --cep-version 11`（或 `12`）可只改其中一个。
 
-已发布的 **1.1.0-alpha.6** 安装包早于这项修复，默认只写 CEP 12。使用 Premiere Pro 2024 时，可用该包的安装器运行 `./install.sh --apply --cep-version 11`，或执行 `defaults write com.adobe.CSXS.11 PlayerDebugMode -string 1`；改用本源码树安装则会同时写入两项。随后完整退出（⌘Q）并重新打开 Premiere。
+旧版 **1.1.0-alpha.6** 安装包默认只写 CEP 12。如果仍在 Premiere Pro 2024 中使用该包，可运行其安装器 `./install.sh --apply --cep-version 11`，或执行 `defaults write com.adobe.CSXS.11 PlayerDebugMode -string 1`。当前安装器会同时设置两项。随后完整退出（⌘Q）并重新打开 Premiere。
 
 录音无论用录音快捷键还是面板自己的“开始/停止”按钮，都需要 macOS 的**麦克风**权限。按住说话还需要系统为按键监听要求的权限——通常是**辅助功能**，部分系统还会要求**输入监控**。缺少按键监听权限时，面板按钮仍可录音；缺少麦克风权限时则无法录音。Cuthere 不能代替用户授权，请按系统提示或面板“连接诊断”中请求的权限授予。
 
@@ -123,3 +126,13 @@ cuthere shortcut reset                 # 恢复 F8 / 右 Option
 ## 许可
 
 [MIT](LICENSE)。Premiere、智能体产品及第三方依赖分别遵循各自条款。本项目为独立第三方扩展。详见[许可证与隐私说明](docs/LICENSING_AND_PRIVACY.md)和[第三方组件](THIRD_PARTY_NOTICES.md)。
+
+## 剪辑整期播客
+
+从[播客快速开始](docs/podcast/README.zh-CN.md)进入：配置素材与转写来源，分析、粗剪、审阅文字稿，再导入新的 Premiere 工作序列，录音提意见并生成修订版本。
+
+目前支持 25 fps、一个逻辑机位（可分段）、一至两个麦克风，输出分轨为 48 kHz、24-bit PCM。旧版确定性意见执行器的 10 秒区间限制与播客流程分开。
+
+不要求使用 Codex。WorkBuddy、Hermes 等能读写本地文件、运行命令的智能体可以使用同一接口，各产品的实测范围见[兼容说明](docs/AGENT_COMPATIBILITY.md)。全素材库视觉理解与检索属于另外的 2.0 工作。
+
+转写在本地执行；交给智能体后，文字如何处理取决于它配置的服务。识别不确定的内容先回听、保存文字修订，再用于剪辑。升级时保留原有模型选择；Windows Premiere 2024 的安装参数为 `-CepVersion 11`。

@@ -143,8 +143,8 @@ class PlatformStatusTests(unittest.TestCase):
         self.assertIn("docs/RELEASE_STATUS.md", chinese)
         self.assertIn("experimental", english.lower())
         self.assertIn("实验性", chinese)
-        self.assertIn("has not been exercised on real Mac hardware", english)
-        self.assertIn("没有", chinese)
+        self.assertIn("has been exercised on real Mac hardware", english)
+        self.assertIn("已在真实 Mac 硬件上验证", chinese)
 
     def test_readme_does_not_overclaim(self):
         english = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")

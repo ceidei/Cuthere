@@ -2,11 +2,12 @@
 #
 # NOT YET VERIFIED ON MAC HARDWARE: these are the same pinned versions as the
 # Windows set. They are installed into the isolated virtual environment by
-# install.sh. The candidate is deliberately scoped to Apple silicon + macOS 14:
-# official PyPI metadata lists onnxruntime==1.31.0 for macOS 14+ arm64 only and
-# has no macOS x86_64 wheel, so install_macos.py refuses an Intel Mac or an
-# older macOS before writing anything. If an exact pin has no wheel for the
-# user's interpreter, pip reports the error and the installer rolls back.
+# install.sh. The default macOS profile is Apple silicon + macOS 14: official
+# PyPI metadata lists onnxruntime==1.31.0 for macOS 14+ arm64 only and has no
+# macOS x86_64 wheel. Intel Macs on macOS 13+ use the conditional profile in
+# requirements-macos-intel.txt instead; install_macos.py selects it by CPU.
+# If an exact pin has no wheel for the user's interpreter, pip reports the
+# error and the installer rolls back.
 -r requirements-common.txt
 
 # The PyObjC key backend is optional and lives in

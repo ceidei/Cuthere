@@ -727,18 +727,24 @@ class HostSupportTests(InstallerTestCase):
         self.assertIn("Apple silicon", support["minimum"])
         self.assertEqual(support["minimum"], "Apple silicon (arm64) on macOS 14.0 or later")
 
-    def test_intel_macs_are_refused_with_the_wheel_evidence(self):
-        support = installer.host_support({"system": "Darwin", "machine": "x86_64", "macos_version": "15.1"})
-        self.assertFalse(support["supported"])
-        self.assertIn("onnxruntime==1.31.0 has no macOS Intel wheel", support["reason"])
-        self.assertIn("onnxruntime==1.31.0", support["evidence"])
-        self.assertIn("https://pypi.org/", support["evidence"]["onnxruntime==1.31.0"])
+    def test_intel_macs_use_the_conditional_profile(self):
+        support = installer.host_support({"system": "Darwin", "machine": "x86_64", "macos_version": "13.7.8"})
+        self.assertTrue(support["supported"])
+        self.assertEqual(support["profile"], "intel")
+        self.assertTrue(support["conditional"])
+        self.assertIn("conditional Intel profile", support["minimum"])
+        self.assertTrue(support["requirements"].endswith("requirements-macos-intel.txt"))
+        self.assertIn("onnxruntime==1.23.2 (Intel)", support["evidence"])
 
-    def test_older_macos_is_refused(self):
-        support = installer.host_support({"system": "Darwin", "machine": "arm64", "macos_version": "13.6.7"})
-        self.assertFalse(support["supported"])
-        self.assertIn("older than 14.0", support["reason"])
-        self.assertIn("requires macOS 14.0", support["reason"])
+    def test_older_macos_is_refused_for_both_profiles(self):
+        arm = installer.host_support({"system": "Darwin", "machine": "arm64", "macos_version": "13.6.7"})
+        self.assertFalse(arm["supported"])
+        self.assertIn("older than 14.0", arm["reason"])
+        self.assertIn("requires macOS 14.0", arm["reason"])
+        intel = installer.host_support({"system": "Darwin", "machine": "x86_64", "macos_version": "12.6.9"})
+        self.assertFalse(intel["supported"])
+        self.assertIn("older than 13.0", intel["reason"])
+        self.assertIn("requires macOS 13.0", intel["reason"])
 
     def test_a_non_darwin_host_is_refused_with_one_clear_reason(self):
         support = installer.host_support({"system": "Windows", "machine": "arm64", "macos_version": ""})
@@ -750,7 +756,7 @@ class HostSupportTests(InstallerTestCase):
         fake = self.fake()
         with self.assertRaises(installer.InstallError) as caught:
             installer.install(self.options, host=fake.host(),
-                              info={"system": "Darwin", "machine": "x86_64", "macos_version": "15.1"})
+                              info={"system": "Darwin", "machine": "x86_64", "macos_version": "12.6.9"})
         self.assertIn("Nothing was changed", str(caught.exception))
         self.assertEqual(fake.calls, [], "the host must be checked before any command runs")
         self.assertFalse(self.runtime_root.exists())
@@ -767,12 +773,61 @@ class HostSupportTests(InstallerTestCase):
         self.assertEqual(checks["macOS host support"]["status"], "PASS")
         self.assertIn("Apple silicon", checks["macOS host support"]["detail"])
 
+    def test_intel_requirements_match_common_except_documented_pins(self):
+        def pins(path: Path) -> dict[str, str]:
+            values = {}
+            for line in path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or line.startswith("-r"):
+                    continue
+                name, _, version = line.partition("==")
+                values[name.lower()] = version
+            return values
+
+        common = pins(REPOSITORY_ROOT / "requirements-common.txt")
+        intel = pins(REPOSITORY_ROOT / "requirements-macos-intel.txt")
+        self.assertNotIn("hf-xet", intel)
+        expected = {
+            "onnxruntime": ("1.31.0", "1.23.2"),
+            "tokenizers": ("0.23.3", "0.20.3"),
+            "huggingface_hub": ("2.2.0", "0.28.1"),
+        }
+        for name, (default, intel_pin) in expected.items():
+            self.assertEqual(common[name], default, name)
+            self.assertEqual(intel[name], intel_pin, name)
+        for name in common:
+            if name in expected or name == "hf-xet":
+                continue
+            self.assertEqual(intel[name], common[name], f"{name} drifted from the common pin")
+        for name in intel:
+            self.assertIn(name, common, f"{name} is not in requirements-common.txt")
+
     def test_the_install_record_records_the_host_policy(self):
         installer.install(self.options, host=self.fake().host(), info=APPLE_SILICON)
         record = json.loads((self.runtime_root / "current_install.json").read_text(encoding="utf-8"))
         self.assertTrue(record["host_support"]["supported"])
         self.assertEqual(record["host_support"]["machine"], "arm64")
         self.assertEqual(record["host_support"]["macos_version"], "15.1")
+        self.assertEqual(record["dependency_profile"], "arm64")
+        self.assertTrue(record["requirements"].endswith("requirements-macos.txt"))
+
+    def test_intel_plan_and_install_select_the_intel_requirements(self):
+        intel = {"system": "Darwin", "machine": "x86_64", "macos_version": "13.7.8"}
+        plan = installer.build_plan(self.options, host=self.fake().host(), info=intel)
+        self.assertTrue(plan["host_support"]["supported"])
+        self.assertEqual(plan["host_support"]["profile"], "intel")
+        self.assertEqual(plan["python"]["dependency_profile"], "intel")
+        self.assertEqual(plan["python"]["requirements"], "requirements-macos-intel.txt")
+        with patch.object(installer, "find_ffmpeg", return_value=None):
+            report = installer.environment_report(self.options, host=self.fake().host(), info=intel)
+        checks = {check["name"]: check for check in report["checks"]}
+        self.assertEqual(checks["macOS host support"]["status"], "PASS")
+        self.assertIn("conditional Intel profile", checks["macOS host support"]["detail"])
+
+        installer.install(self.options, host=self.fake().host(), info=intel)
+        record = json.loads((self.runtime_root / "current_install.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["dependency_profile"], "intel")
+        self.assertTrue(record["requirements"].endswith("requirements-macos-intel.txt"))
 
 
 class ShellEntryPointTests(unittest.TestCase):

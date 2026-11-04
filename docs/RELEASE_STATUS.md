@@ -1,56 +1,34 @@
 # 测试与兼容范围
 
-当前发布版本：**1.0.1（Windows）**。候选版本：**1.1.0-alpha.6（跨平台源码，macOS 实验性）**。测试日期：2026-10-21。
+当前候选：**1.1.0-alpha.7（实验性）**。稳定版：**1.0.1（Windows）**。记录核对日期：**2026-11-04**。
 
-## 测试环境
+## 当前证据
 
-| 组件 | 已测试配置 |
-|---|---|
-| 操作系统 | Windows 11 Pro |
-| 剪辑软件 | Adobe Premiere Pro 25.6.4 |
-| Python | 3.11 |
-| 智能体 | Codex 桌面应用，可执行本地命令 |
-| 转写 | faster-whisper，medium 模型 |
-| 测试序列 | 25 fps，视频及双声道音频 |
-
-## 已验证项目
-
-| 项目 | 范围 |
-|---|---|
-| 安装与连接 | 独立 Python 环境、Premiere 面板、录音助手与剪辑连接 |
-| 快捷录音 | 按住录音、松开保存，记录播放头和序列位置 |
-| 自动转写 | 保存原声、中文转写与文字修订记录 |
-| 意见交接 | 一条意见的批次文件通过完整性检查并由 Codex 读取 |
-| 音画剪辑 | 同步删除第 5 至第 6 秒的视频与双声道音频；12 秒、300 帧变为 11 秒、275 帧 |
-| 写回与核对 | 新工作工程、新序列，检查媒体、轨道、帧率与时长 |
-| 导出检查 | Premiere 导出结果的画面帧数、声音及音量对比 |
-| 恢复 | 面板重连与工程检查点恢复 |
-| 1.0.1 界面 | 扩展名称、深色滚动条及连接状态 |
-
-完整录音与剪辑测试使用 1.0.0；1.0.1 验证了界面、安装与连接，未重新执行完整录音剪辑测试。结构化结果见 [VALIDATION.json](../VALIDATION.json)。
-
-自动化检查覆盖 Python 测试、Node 面板/桥接测试、桥接宿主契约，以及安装与恢复文件系统测试；运行方式见[开发与测试](DEVELOPMENT.md)。
-
-## 1.1.0-alpha.6：自定义录音快捷键
-
-macOS 默认使用右 Option，Windows 默认使用 F8。用户可在面板中设置、保存和恢复录音键，也可让智能体通过 `cuthere shortcut` 命令修改同一份设置。录音进行中改键会延后生效。
-
-### 自动化检查
-
-以下检查对应提交 [`03dd0ded`](https://github.com/ceidei/cuthere/commit/03dd0dedb8e4b6acb26f406063efb84b3e2adf4c)：
-
-| 平台 | 结果 | 覆盖范围 |
+| 项目 | 已核实范围 | 尚待核实 |
 |---|---|---|
-| [Windows](https://github.com/ceidei/cuthere/actions/runs/39560295016) | 通过 | 299 项 Python 测试、54 项子测试、25 项 Node 测试、PowerShell 安装与恢复检查、发布文件清单 |
-| [macOS arm64](https://github.com/ceidei/cuthere/actions/runs/39560295086) | 通过 | 同样的 Python 与 Node 测试、原生依赖安装和导入、安装器预检、shell 语法、48 项沙箱安装/升级/恢复/清理检查、发布文件清单 |
+| Intel Mac | macOS 13.7.8、Premiere Pro 2024 24.3；实体按键、有效麦克风录音、自动保存及位置；用录音副本完成真实面板的自动修订保存、目标绑定、一秒删改、读回与回退 | 实体录音与自动面板操作分开记录；不宣称自动转写准确或所有 Mac 均适用 |
+| Windows Premiere | Premiere Pro 25.6.4；新工作序列导入读回、合成意见的明确区间修改、48 kHz/24-bit 媒体与实际尾段导出检查 | 不宣称当前候选每次改动都重做了实体录音 |
+| 本地自动化 | 已记录 426 项 Python、54 项子测试、31 项 Node 与桥接契约；Windows 隔离安装和恢复事务 | 两个平台源码包均以文件清单和 SHA-256 标识；隔离安装检查不等同于每台机器的录音实测 |
+| Apple silicon | 早期版本的 arm64 CI | 实体录音/按键/Premiere 验收尚未执行；自动化结果见发布提交的 CI |
 
-快捷键检查覆盖左右修饰键、组合键松开、短按与重复、前台切换、注册失败、设置同步和损坏恢复。自动化使用合成按键与测试目录，不代表实际键盘或 Premiere 验收。
+录音保存、转写准确、结构读回和最终听感是不同结果。真实 Mac 录音包含转写错误，不能据此声称识别准确；不确定的草稿需回听、修订。
 
-### 兼容范围与待测项目
+各发布提交的自动化结果见 [GitHub Actions](https://github.com/ceidei/cuthere/actions)。表格及结构化记录说明测试实际覆盖的范围；自动面板操作不代表用户手动点击，也不证明转写准确。记录见 [VALIDATION.json](../VALIDATION.json)。
 
-- macOS 实验版：Apple silicon、macOS 14 或更新版本。Intel Mac 暂不支持。
-- **未执行**：真实 Mac 上的右 Option、麦克风、系统权限提示、Premiere 面板加载及按意见剪辑。
-- 自定义 Windows 组合键尚未完成真实 Premiere 使用验收；Windows 1.0.0/1.0.1 的历史验收范围见上文。
-- Mac 的按键监听只观察、不拦截；其他程序或 Premiere 使用同一键时仍可能响应。Fn/Globe 和 Escape 不支持绑定；Windows 也不支持 F12、左右区分或单独修饰键。
+## 兼容范围
 
-macOS 保持实验版，真机操作见[验收清单](MACOS.md#acceptance-checklist-for-a-real-mac)。[实验版下载](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.6)；[开发与测试](DEVELOPMENT.md)。
+- 播客流程：25 fps、一个逻辑机位（可分段）、一至两个麦克风。
+- macOS：Apple silicon / macOS 14 及以上；Intel / macOS 13 及以上为条件兼容配置。一台 Intel 实测不代表所有硬件。
+- Mac 按键监听不拦截其他程序；Fn/Globe、Escape 不支持绑定。Windows 另有按键限制。
+- 其他帧率、多机位、嵌套、变速和复杂效果需要单独核验。
+- 接口可供 WorkBuddy、Hermes 等本地智能体使用，不宣称每种产品都完成完整实测。
+
+见 [Mac 说明](MACOS.md)、[播客限制](podcast/LIMITS.md)和[开发测试](DEVELOPMENT.md)。
+
+## Windows 历史验收
+
+1.0.0 的完整测试在 Windows 使用实体 F8 意见和 25 fps 测试序列。删除第 5–6 秒后，12 秒/300 帧变为 11 秒/275 帧；新工程导入读回、画面和声音导出核对、检查点恢复通过。1.0.1 验证界面、安装和连接，没有重做整个录音剪辑测试。
+
+## alpha.6 历史 CI
+
+提交 [03dd0ded](https://github.com/ceidei/cuthere/commit/03dd0dedb8e4b6acb26f406063efb84b3e2adf4c) 的 [Windows](https://github.com/ceidei/cuthere/actions/runs/39560295016) 与 [macOS arm64](https://github.com/ceidei/cuthere/actions/runs/39560295086) CI 包含 299 项 Python、54 项子测试和 25 项 Node；Mac 还检查了原生依赖和 48 项隔离安装事务。这些是旧版本结果，不是当前候选的 CI，也不是 Mac 实体硬件验收。

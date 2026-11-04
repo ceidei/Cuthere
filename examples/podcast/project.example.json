@@ -1,0 +1,32 @@
+{
+  "schema_version": "podcast-project/1.0",
+  "project": {
+    "id": "podcast-episode-001",
+    "fps": 25,
+    "sequence_name": "PODCAST_EP001_ROUGH",
+    "language": "zh",
+    "script_path": "script.md"
+  },
+  "cameras": [
+    {"id": "cam-a", "path": "media/camera-a.mp4"}
+  ],
+  "mics": [
+    {"id": "mic-a", "role": "A", "path": "media/mic-a.wav", "speaker": "Speaker A"},
+    {"id": "mic-b", "role": "B", "path": "media/mic-b.wav", "speaker": "Speaker B"}
+  ],
+  "sync": {"max_offset_seconds": 180, "drift_window_seconds": 60, "min_confidence": 0.35},
+  "transcript": {
+    "provider": "faster_whisper",
+    "model_path": "/absolute/path/to/local/faster-whisper-small",
+    "language": "zh",
+    "beam_size": 5,
+    "vad_filter": false,
+    "allow_download": false
+  },
+  "review": {
+    "agent": {"kind": "none"},
+    "max_delete_ratio": 0.35,
+    "require_agent": false
+  },
+  "output": {"dir": "output", "sequence_name": "PODCAST_EP001_ROUGH", "keep_source_files": true}
+}

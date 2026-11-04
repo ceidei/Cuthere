@@ -54,7 +54,7 @@ function Log([string]$Message) { Add-Content -LiteralPath $logPath -Value "$(Get
 function Write-Json([string]$Path, $Value) { [IO.File]::WriteAllText($Path, ($Value | ConvertTo-Json -Depth 6), [Text.UTF8Encoding]::new($false)) }
 $codeRoot = Join-Path $versionRoot 'code'
 New-Item -ItemType Directory -Path $codeRoot | Out-Null
-foreach ($dir in @('engine','services','scripts','docs')) {
+foreach ($dir in @('engine','services','scripts','docs','podcast_pipeline')) {
     Copy-Item -LiteralPath (Join-Path $releaseRoot $dir) -Destination (Join-Path $codeRoot $dir) -Recurse
 }
 Copy-Item -LiteralPath (Join-Path $releaseRoot 'VERSION') -Destination (Join-Path $codeRoot 'VERSION')

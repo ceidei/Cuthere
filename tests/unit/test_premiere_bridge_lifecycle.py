@@ -63,6 +63,14 @@ def test_multi_sequence_export_selects_requested_media(tmp_path):
     assert new['frames']==50 and new['tracks'][0]['clips'][0][-1]=='f:/work/voice.wav'
 
 
+def test_file_urls_keep_absolute_posix_paths_and_windows_drives():
+    from engine.premiere_roundtrip import _path
+    assert _path("file://localhost/Users/fixture/Clip.mov") == "/Users/fixture/Clip.mov"
+    assert _path("file:///Users/fixture/Clip.mov") == "/Users/fixture/Clip.mov"
+    assert _path("file://localhost/F%3a/work/voice.wav") == "f:/work/voice.wav"
+    assert _path("file:///F%3a/work/voice.wav") == "f:/work/voice.wav"
+
+
 def test_live_readback_detects_wrong_microphone_track_and_frame_rate():
     from engine.premiere_roundtrip import active_matches
     expected={'fps':'25','ntsc':'FALSE','tracks':[

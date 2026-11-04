@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import uuid
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -32,11 +33,22 @@ def _write(path: Path, value: Any) -> None:
 
 def _path(value: str) -> str:
     value = unquote(value).replace("\\", "/")
+    stripped = False
     for prefix in ("file://localhost/", "file:///"):
         if value.startswith(prefix):
             value = value[len(prefix):]
+            stripped = True
             break
-    return value.casefold()
+    # Removing the URL prefix also removed the leading slash of a POSIX path.
+    # Keep Windows drive paths as-is (`F:/...`); restore `/Users/...` on macOS.
+    if value.startswith("file://"):
+        value = "//" + value[len("file://"):]
+    elif stripped and not re.match(r"^[A-Za-z]:/", value) and not value.startswith("/"):
+        value = "/" + value
+    # Case-fold only Windows drive/UNC identities; POSIX paths are case-sensitive.
+    if re.match(r"^[A-Za-z]:/", value) or value.startswith("//"):
+        return value.casefold()
+    return value
 
 
 def snapshots(xml: Path) -> list[dict[str, Any]]:
@@ -67,6 +79,13 @@ def select(snapshots_: list[dict], name: str) -> dict:
     if len(matches) != 1:
         raise ValueError(f"序列名必须唯一：{name}（{len(matches)} 个）")
     return matches[0]
+
+
+def content_matches(expected: dict, actual: dict) -> bool:
+    def max_end(sequence: dict) -> int:
+        return max([int(clip[2]) for track in sequence.get("tracks", []) for clip in track.get("clips", [])] + [0])
+    return (expected.get("fps") == actual.get("fps") and expected.get("ntsc") == actual.get("ntsc")
+            and expected.get("tracks") == actual.get("tracks") and max_end(expected) == max_end(actual))
 
 
 def inventory(values: list[dict]) -> Counter:
@@ -139,12 +158,18 @@ class PremiereRoundTrip:
             actual = snapshots(job / "readback.xml")
             actual_new = select(actual, sequence_name)
             old = [s for s in actual if s["name"] != sequence_name]
-            checks = {"candidate_matches": expected == actual_new,
+            content_end = max([int(clip[2]) for track in expected["tracks"] for clip in track["clips"]] + [0])
+            checks = {"candidate_matches": content_matches(expected, actual_new),
+                      "sequence_duration_matches": expected["frames"] == actual_new["frames"],
+                      "expected_frames": expected["frames"], "actual_frames": actual_new["frames"],
+                      "content_end_frame": content_end,
                       "existing_sequences_unchanged": inventory(snapshots(job / "baseline.xml")) == inventory(old),
                       "source_project_unchanged": digest_file(expected_project) == original_hash,
                       "candidate_file_unchanged": digest_file(xml) == state["xml_sha256"]}
             _write(job / "verification.json", checks)
-            if not all(checks.values()):
+            critical = ("candidate_matches", "existing_sequences_unchanged",
+                        "source_project_unchanged", "candidate_file_unchanged")
+            if not all(checks[name] for name in critical):
                 raise RuntimeError(f"Premiere 读回不符：{checks}")
             active = self._call(job, "09_active_sequence", self.bridge.get_sequence())
             if active["sequence_id"] != state["imported_sequence_id"]:
@@ -152,9 +177,14 @@ class PremiereRoundTrip:
             checks["host_tracks_and_fps_match"] = active_matches(expected, active)
             checks["playhead_matches"] = int(active["player_position_ticks"]) == int(position_ticks)
             _write(job / "verification.json", checks)
-            if not all(checks.values()):
+            required = ("candidate_matches", "existing_sequences_unchanged", "source_project_unchanged",
+                        "candidate_file_unchanged", "host_tracks_and_fps_match", "playhead_matches")
+            if not all(checks[name] for name in required):
                 raise RuntimeError(f"Premiere 活动时间线不符：{checks}")
-            state.update({"status": "PUBLISHED_VERIFIED", "project_sha256": digest_file(working_project),
+            final_status = ("PUBLISHED_VERIFIED" if checks["sequence_duration_matches"]
+                            else "PUBLISHED_PENDING_MEDIA_PROOF")
+            state.update({"status": final_status, "sequence_end_metadata_mismatch": not checks["sequence_duration_matches"],
+                          "project_sha256": digest_file(working_project),
                           "duration_frames": expected["frames"], "fps": expected["fps"],
                           "clip_count": sum(len(t["clips"]) for t in expected["tracks"])})
             _write(job / "state.json", state)

@@ -29,7 +29,7 @@ sh tests/shell/installer_tests.sh          # sandboxed folders; no real extensio
 
 ## Continuous integration
 
-Two workflows run on every push to `main` and `feature/macos-english` and on pull requests. Their checks are independent: each still runs when an unrelated one fails, and any failed check fails the workflow. Nothing uses `continue-on-error`; a check whose own dependency install failed is skipped by name instead of silently passing.
+Two workflows run on pushes to `main`, `feature/macos-english` and `feature/podcast-release-20261101`, and on pull requests. Their checks are independent: each still runs when an unrelated one fails, and any failed check fails the workflow. Nothing uses `continue-on-error`; a check whose own dependency install failed is skipped by name instead of silently passing.
 
 | Workflow | Runner | Checks |
 |---|---|---|
@@ -49,7 +49,7 @@ python scripts/build_release.py --platform macos
 python scripts/build_release.py --platform windows
 ```
 
-The archives do not contain the test suite, run records or model weights. The `.sha256` and `.manifest.json` next to each ZIP are authoritative for that archive; the repository-level `FILE_MANIFEST.json` only describes the public source tree.
+The archives include installation and panel checks, but not the complete Python test suite, private run records or model weights. The `.sha256` and `.manifest.json` next to each ZIP are authoritative for that archive; the repository-level `FILE_MANIFEST.json` only describes the public source tree.
 
 ## Submitting changes
 

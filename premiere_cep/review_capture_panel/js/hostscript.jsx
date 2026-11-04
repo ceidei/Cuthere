@@ -208,6 +208,8 @@ function get_project_info(paramsJson) {
         return jsonResponse(true, {
             name: proj.name,
             path: proj.path,
+            project_id: proj.documentID ? String(proj.documentID) : null,
+            document_id: proj.documentID ? String(proj.documentID) : null,
             sequences: sequences,
             sequence_count: proj.sequences.numSequences,
             active_sequence_id: proj.activeSequence ? proj.activeSequence.sequenceID : null,

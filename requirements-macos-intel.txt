@@ -1,0 +1,38 @@
+# Intel (x86_64) macOS 13+ runtime, Python 3.11 — conditional compatibility profile.
+#
+# This is not the default macOS profile. It is a pinned set for Intel Macs that
+# cannot use the Apple-silicon set in requirements-common.txt:
+#   onnxruntime 1.31.0   -> 1.23.2  (last line with a macOS 13 x86_64 wheel)
+#   tokenizers 0.23.3    -> 0.20.3  (last line with a macOS x86_64 cp311 wheel)
+#   huggingface_hub 2.2.0 -> 0.28.1 (no mandatory hf-xet on x86_64)
+#   hf-xet               -> omitted (no Intel macOS wheel; not needed by 0.28.1)
+# All other pins match requirements-common.txt.
+#
+# Validated on one Intel iMac (macOS 13 x86_64, Python 3.11) with a full install and a
+# CPU transcription smoke test. This is a conditional profile, not a promise for every
+# Intel Mac; Windows and Apple-silicon configurations remain unchanged.
+anyio==4.15.1
+av==18.1.0
+cffi==2.1.1
+click==8.5.0
+ctranslate2==4.8.3
+faster-whisper==1.2.1
+filelock==4.2.4
+flatbuffers==25.12.19
+fsspec==2026.9.0
+h11==0.16.0
+httpcore2==2.15.1
+httpx2==2.15.1
+huggingface_hub==0.28.1
+idna==3.20
+numpy==2.4.6
+onnxruntime==1.23.2
+packaging==26.3
+protobuf==7.36.2
+pycparser==3.11
+PyYAML==6.0.3
+sounddevice==0.5.6
+tokenizers==0.20.3
+tqdm==4.70.1
+truststore==0.10.5
+typing_extensions==4.16.0

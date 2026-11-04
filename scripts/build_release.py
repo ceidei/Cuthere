@@ -53,11 +53,18 @@ COMMON_FILES = [
     "docs/AGENT_HANDOFF.md",
     "docs/AGENT_WORKFLOW.md",
     "docs/DEVELOPMENT.md",
-    "docs/MACOS.md",
+    "docs/en/DEVELOPMENT.md",
+    "docs/en/AGENT_WORKFLOW.md",
     "docs/RELEASE_STATUS.md",
+    "docs/en/RELEASE_STATUS.md",
+    "docs/MACOS.md",
     "docs/TROUBLESHOOTING.md",
     "docs/LICENSING_AND_PRIVACY.md",
     "docs/AGENT_COMPATIBILITY.md",
+    "docs/podcast/QUICKSTART.md",
+    "docs/podcast/CONFIG.md",
+    "docs/podcast/LIMITS.md",
+    "docs/podcast/README.zh-CN.md",
     "premiere_cep/review_capture_panel/CSXS/manifest.xml",
     "premiere_cep/review_capture_panel/index.html",
     "premiere_cep/review_capture_panel/css/bridge.css",
@@ -84,7 +91,8 @@ COMMON_FILES = [
     "scripts/build_release.py",
     "scripts/update_manifests.py",
 ]
-COMMON_TREES = ["engine", "services", "scripts", "docs/en"]
+COMMON_TREES = ["engine", "services", "scripts", "docs/en", "docs/podcast",
+                "podcast_pipeline", "schemas/podcast", "examples/podcast"]
 
 WINDOWS_FILES = [
     "install.ps1",
@@ -99,6 +107,7 @@ MACOS_FILES = [
     "install.sh",
     "uninstall.sh",
     "requirements-macos.txt",
+    "requirements-macos-intel.txt",
     "requirements-macos-optional.txt",
     "scripts/install_macos.py",
 ]
@@ -276,14 +285,17 @@ def platform_evidence(platform: str) -> dict:
     if platform == "windows":
         return {
             "level": "REGRESSION_VERIFIED_ON_WINDOWS_DEVELOPMENT_HOST",
-            "note": "Automated regression on the ported shared code; the real Premiere acceptance "
-                    "remains the recorded 1.0.1 run in docs/RELEASE_STATUS.md.",
+            "note": "See docs/RELEASE_STATUS.md and VALIDATION.json for candidate checks. "
+                    "The complete historical physical recording/edit test used 1.0.0; "
+                    "1.0.1 has separate interface and installation checks.",
         }
     return {
         "level": "EXPERIMENTAL_NOT_ACCEPTED_ON_MAC_HARDWARE",
-        "note": "macOS code paths are covered by automated checks only. A real Mac with Premiere, a "
-                "microphone and a Function key must complete docs/MACOS.md#acceptance-checklist-for-a-real-mac "
-                "before this package may be described as working on macOS.",
+        "note": "Intel macOS 13.7.8/Premiere 24.3 has physical capture and saved-position evidence; "
+                "the full current-candidate revision path has a separate acceptance gate. "
+                "Apple-silicon physical capture/Premiere acceptance is not claimed. "
+                "See docs/MACOS.md#acceptance-checklist-for-a-real-mac, "
+                "docs/en/RELEASE_STATUS.md and VALIDATION.json for exact scopes.",
     }
 
 

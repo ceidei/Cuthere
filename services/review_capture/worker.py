@@ -443,6 +443,21 @@ class ReviewCaptureWorker:
             return self._revalidate_batch(payload)
         if action == "package":
             return self._package(payload)
+        if action == "shortcut_capture_start":
+            return self.ptt.start_learning(float(payload.get("timeout_seconds") or 30))
+        if action == "shortcut_capture_cancel":
+            return {"cancelled": True, "capture": self.ptt.cancel_learning()}
+        if action == "shortcut_capture_commit":
+            capture = self.ptt.learning_snapshot() or {}
+            candidate = capture.get("candidate") or {}
+            if capture.get("state") != "complete" or not candidate.get("complete"):
+                raise shortcut.ShortcutError("incomplete", "还没有读到完整按键，请按住后松开。")
+            binding = candidate.get("binding")
+            result = self._shortcut_change({"binding": binding}, "panel")
+            self.ptt.finish_learning("saved")
+            return result
+        if action == "shortcut_capture_state":
+            return {"capture": self.ptt.learning_snapshot()}
         if action == "ptt_commit":
             return self._ptt_commit(payload)
         if action == "ptt_ack":
@@ -864,6 +879,22 @@ class ReviewCaptureWorker:
         })
         if note["mode"] == "range" and note["location"].get("range_status") == "locked":
             note["location"].pop("pending_end_operation_id", None)
+        try:
+            peak = float(audio.get("peak")) if audio.get("peak") is not None else None
+        except (TypeError, ValueError):
+            peak = None
+        try:
+            rms = float(audio.get("rms")) if audio.get("rms") is not None else None
+        except (TypeError, ValueError):
+            rms = None
+        if recording_status == "saved" and ((peak is not None and peak < 100.0) or
+                                            (rms is not None and rms < 8.0)):
+            device_name = (audio.get("device") or {}).get("name") or "未知设备"
+            note["status"]["audio_quality"] = "low_signal"
+            note["status"]["audio_warning"] = (
+                f"没有检测到有效声音（峰值 {peak if peak is not None else '?'}，"
+                f"RMS {rms if rms is not None else '?'}，设备：{device_name}）。"
+                "请检查麦克风是否选对、是否静音或增益过低。")
         note["updated_at"] = utc_now()
         errors = validate_note(note, require_audio=recording_status == "saved")
         if errors and recording_status == "saved":

@@ -28,6 +28,8 @@ class PackageSelectionTests(unittest.TestCase):
         self.assertIn("install.sh", mac)
         self.assertIn("uninstall.sh", mac)
         self.assertIn("requirements-macos.txt", mac)
+        self.assertIn("requirements-macos-intel.txt", mac)
+        self.assertNotIn("requirements-macos-intel.txt", win)
         self.assertIn("scripts/install_macos.py", mac)
         self.assertNotIn("install.ps1", mac)
         self.assertNotIn("tests/panel_install.ps1", mac)

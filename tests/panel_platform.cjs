@@ -27,7 +27,7 @@ const stripBridgeStartup = code =>
   code.replace('document.addEventListener("DOMContentLoaded", init);', '/* no init in tests */')
     .replace(/\n {4}init\(\);\n/, '\n    /* no init in tests */\n');
 
-function runAs(platform, code, { runtime = null, userData = USER_DATA, env = undefined } = {}) {
+function runAs(platform, code, { runtime = null, userData = USER_DATA, env = undefined, evalScript = null } = {}) {
   const previousName = os.name;
   if (platform === 'darwin') os.name = 'posix';
   try {
@@ -54,7 +54,7 @@ function runAs(platform, code, { runtime = null, userData = USER_DATA, env = und
       cep: { fs: cepFs, process: { createProcess: () => ({ err: 9 }) } },
       localStorage: { getItem: () => 'fixture-session', setItem() {} },
       addEventListener() {},
-      __adobe_cep__: { getSystemPath: () => '/Plugin', evalScript: (_s, cb) => cb(JSON.stringify({ success: true, data: { version: '1.1.0' } })) },
+      __adobe_cep__: { getSystemPath: () => '/Plugin', evalScript: evalScript || ((_s, cb) => cb(JSON.stringify({ success: true, data: { version: '1.1.0' } }))) },
     };
     const module = { exports: {} };
     const context = vm.createContext({
@@ -139,4 +139,58 @@ test('review panel does not assume an ASCII or space-free path', () => {
   const mac = runAs('darwin', reviewCode).exports;
   assert.equal(mac.parentDir('/Users/测试 User/节目/第 01 期.prproj'), '/Users/测试 User/节目');
   assert.equal(mac.join('/Users/测试 User/App Support', 'ave-bridge'), '/Users/测试 User/App Support/ave-bridge');
+});
+
+test('review panel initializes after a sequence appears when it opened without one', () => {
+  // Regression for the reported no-sequence startup case: the panel opens while
+  // Premiere has no active sequence. Creating a sequence later must trigger
+  // initialContext(); otherwise projectPath stays empty and recording never
+  // becomes available.
+  let hasSequence = false;
+  let snapshotCalls = 0;
+  const evalScript = (script, callback) => {
+    if (script.includes('captureStableSnapshot')) {
+      snapshotCalls += 1;
+      if (!hasSequence) {
+        callback('{"ok":false,"error":"Premiere 当前没有活动序列"}');
+        return;
+      }
+      callback(JSON.stringify({
+        ok: true,
+        data: {
+          project: { name: 'Fixture', path: '/Users/fixture/Show.prproj', host_id: 'doc-1' },
+          sequence: { name: 'Seq A', host_id: 'seq-1' },
+          location: { ticks: '0', time_label: '00:00:00:00' },
+          content_fingerprint: {},
+          content_fingerprint_status: 'complete',
+        },
+      }));
+      return;
+    }
+    if (script.includes('getPlayheadPreview')) {
+      if (!hasSequence) {
+        callback('{"ok":false,"error":"没有活动序列"}');
+        return;
+      }
+      callback(JSON.stringify({
+        ok: true,
+        data: {
+          project_path: '/Users/fixture/Show.prproj',
+          sequence_id: 'seq-1',
+          sequence_name: 'Seq A',
+          position: { ticks: '0', time_label: '00:00:00:00' },
+        },
+      }));
+      return;
+    }
+    callback('{"ok":true,"data":{}}');
+  };
+  const api = runAs('darwin', reviewCode, { evalScript }).exports;
+  api.init();
+  assert.equal(snapshotCalls, 1, 'the panel makes one initial context attempt');
+  api.getPreview();
+  assert.equal(snapshotCalls, 1, 'no active sequence yet: no context refresh');
+  hasSequence = true;
+  api.getPreview();
+  assert.equal(snapshotCalls, 2, 'a sequence appearing later must initialize the context');
 });

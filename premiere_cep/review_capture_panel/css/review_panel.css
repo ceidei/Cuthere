@@ -41,4 +41,9 @@ meter::-webkit-meter-optimum-value { background: #55b889; border-radius: 6px; }
 .shortcut-display.capturing { border-color: #c9a227; background: #33280f; color: #ffe0a3; }
 .shortcut-display.error { border-color: #a8574f; background: #351d1b; color: #ffc2b8; }
 .shortcut-row button { padding: 5px 9px; font-size: 12px; }
+.shortcut-manual { display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap; padding: 0 15px; }
+.shortcut-manual label { color: #b8c0c8; font-size: 11px; white-space: nowrap; }
+.shortcut-manual input { flex: 1 1 120px; min-width: 100px; background: #1d2023; color: #e6e9ed; border: 1px solid #515960; border-radius: 4px; padding: 5px 7px; font: 12px Consolas, monospace; }
+.shortcut-manual button { padding: 5px 8px; font-size: 11px; }
+.capture-sink { position: fixed; left: -20px; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; }
 .ptt-card .hint.subtle-line { padding-top: 5px; }

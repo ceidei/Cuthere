@@ -7,6 +7,7 @@ import os
 import queue
 import shutil
 import struct
+import sys
 import threading
 import time
 import wave
@@ -19,6 +20,29 @@ TARGET_RATE = 48_000
 CHANNELS = 1
 SAMPLE_WIDTH = 2
 _STOP = object()
+
+
+def microphone_permission_status() -> str:
+    """Return macOS microphone authorization without prompting or changing TCC.
+
+    A helper that was started from an SSH shell is attributed to the SSH
+    responsible process and cannot reuse Premiere's microphone grant. In that
+    case CoreAudio may still open a stream but deliver zeros; the caller should
+    report the permission state instead of treating zeros as a quiet user.
+    """
+    if sys.platform != "darwin":
+        return "not_applicable"
+    try:
+        import AVFoundation  # type: ignore[import-not-found]
+    except Exception:
+        return "unknown"
+    try:
+        status = AVFoundation.AVCaptureDevice.authorizationStatusForMediaType_(
+            AVFoundation.AVMediaTypeAudio)
+    except Exception:
+        return "unknown"
+    return {0: "not_determined", 1: "restricted",
+            2: "denied", 3: "authorized"}.get(int(status), "unknown")
 
 
 def _audioop() -> Any:
@@ -104,6 +128,12 @@ class MicrophoneRecorder:
     def start(self, timeout_seconds: float = 1.5) -> dict[str, Any]:
         if self._started:
             raise RuntimeError("recording already started")
+        permission = microphone_permission_status()
+        if permission in {"denied", "restricted"}:
+            raise PermissionError(
+                "系统没有把麦克风权限授予运行面板的宿主应用。"
+                "请在“系统设置 > 隐私与安全性 > 麦克风”中给当前宿主应用授权，"
+                "不要从终端或 SSH 另行启动录音助手。")
         self.output_dir.mkdir(parents=True, exist_ok=True)
         if self.raw_path.exists() or self.wav_path.exists() or self.wav_partial_path.exists():
             raise FileExistsError("capture destination already exists")

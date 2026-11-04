@@ -1,7 +1,7 @@
 # Cuthere
 
-处理Premiere审片意见时读取 `docs/AGENT_WORKFLOW.md`。安装/代理兼容问题分别读取 `README.md` 和 `docs/AGENT_COMPATIBILITY.md`。
+剪辑整期播客、粗剪或审阅文字剪辑稿时，先读 `docs/podcast/QUICKSTART.md`。处理已录制的 Premiere 意见时读 `docs/AGENT_WORKFLOW.md`。安装或代理兼容问题读 `README.md` 和 `docs/AGENT_COMPATIBILITY.md`。
 
-源媒体和原工程只读。先输出编辑决策表与dry-run；执行目标为新的任务目录和工作工程。完成以Premiere实际读回、媒体核查与收据为准。
+源媒体、原工程和原始录音只读。先生成编辑决策与 dry-run，再生成新的工作版本。完成以 Premiere 实际读回、媒体核查和收据为准。
 
-1.0确定性执行只覆盖25fps短区间删除等已支持动作。复杂意见由代理分析并明确处理范围；通用全片视觉语义剪辑尚在开发。
+按各子命令的支持范围执行；播客流程与旧版短区间意见执行器的限制不同。遇到不支持的帧率、复杂效果或含糊意见，先明确证据和范围，不能绕过检查或把候选 XML 当成宿主验收。

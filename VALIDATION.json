@@ -1,7 +1,7 @@
 {
   "product": "Cuthere",
-  "version": "1.1.0-alpha.6",
-  "test_date": "2026-10-21",
+  "version": "1.1.0-alpha.7",
+  "test_date": "2026-11-03",
   "environment": {
     "os": "Windows 11 Pro",
     "build": "22621",
@@ -242,11 +242,47 @@
     }
   },
   "not_tested": [
-    "Other computers",
-    "Other Premiere versions",
-    "Other local agents including WorkBuddy",
-    "First model download and complete workflow with an empty cache",
-    "Complex effects, nested sequences, multicam, speed changes or other frame rates",
-    "macOS hardware, permissions, Function keys, microphone capture or Premiere loading the panel"
-  ]
+    "Current-candidate full physical capture/revision workflow on both platforms",
+    "Physical microphone and Premiere acceptance on Apple silicon",
+    "Complete end-to-end acceptance for every agent product",
+    "Empty-model-cache first installation followed by the entire current workflow",
+    "Multicam, complex effects, nesting, retiming and unsupported frame rates"
+  ],
+  "workflow_record_scope": "Historical Windows 1.0.0 acceptance; interface checks for 1.0.1 are separate.",
+  "podcast_candidate": {
+    "version": "1.1.0-alpha.7",
+    "status": "experimental_verified_in_reported_scopes",
+    "record_date": "2026-11-04",
+    "hardware": {
+      "intel_mac": {
+        "architecture": "x86_64",
+        "macos": "13.7.8",
+        "premiere": "24.3",
+        "physical_key_capture": true,
+        "nonzero_microphone_capture": true,
+        "timeline_anchor_saved": true,
+        "recognition_errors_present": true,
+        "capture_build": "1.1.0-alpha.6 with compatibility updates",
+        "current_candidate_full_revision_path": "Verified on a diagnostic copy: actual target binding, explicit one-second delete, Premiere readback and checkpoint rollback",
+        "current_candidate_panel_correction": "Automated actual CEP DOM interaction and persisted revision verified",
+        "user_manual_final_save": "Not claimed"
+      },
+      "apple_silicon": {
+        "physical_microphone_premiere_acceptance": "not_performed",
+        "historical_automated_ci": "see candidate_1_1_0_alpha_6"
+      }
+    },
+    "recorded_local_source_checks": {
+      "python": 426,
+      "subtests": 54,
+      "node": 31,
+      "lifecycle_contract": "PASS",
+      "windows_isolated_install_transactions": 6,
+      "final_source_and_archive_checks": "Source regression and per-platform archive/isolated installer checks; exact ZIP contents are defined by the per-archive manifests",
+      "intel_macos_isolated_shell_checks": 48
+    },
+    "candidate_specific_ci": "GitHub Actions checks associated with the release commit; see repository Actions",
+    "final_package_acceptance": "Source archives carry exact file manifests and SHA-256; isolated installation checks are recorded separately from hardware acceptance",
+    "editorial_listening_approval": "separate_from_software_verification"
+  }
 }

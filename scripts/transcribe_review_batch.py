@@ -20,6 +20,7 @@ sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from scripts.read_review_batch import is_within, read_object, safe_child, sha256_file, verify_current_batch
 from services.review_capture.storage import atomic_write_json, new_id, package_session, read_json, utc_now
+from services.review_capture.audio_quality import evaluate as evaluate_audio_quality
 
 
 MODEL_REPOSITORIES = {
@@ -189,13 +190,17 @@ def append_transcription(
         return {"note_id": note.get("note_id"), "status": "SKIPPED_HUMAN_EDIT", "reason": "已有人工作者文本，未覆盖"}
     if note.get("status", {}).get("recording") not in {"saved", "interrupted"}:
         return {"note_id": note.get("note_id"), "status": "SKIPPED_NO_AUDIO", "reason": "录音不是可处理的已保存状态"}
+    quality = evaluate_audio_quality(audio_path, result)
+    provisional_text = result["text"] if quality["status"] == "sufficient" else ""
     prior_revisions = transcript.setdefault("revisions", [])
     next_revision = max([int(item.get("revision", 0)) for item in prior_revisions if isinstance(item, dict)] + [0]) + 1
     entry = {
         "revision": next_revision,
         "kind": "asr",
         "created_at": utc_now(),
-        "text": result["text"],
+        "text": provisional_text,
+        "raw_text": result["text"],
+        "quality": quality,
         "segments": result["segments"],
         "language": result["language"],
         "language_request": result.get("language_request", AUTO_LANGUAGE),
@@ -208,7 +213,9 @@ def append_transcription(
     prior_revisions.append(entry)
     transcript.update({
         "state": "transcribed",
-        "text": result["text"],
+        "text": provisional_text,
+        "raw_text": result["text"],
+        "quality": quality,
         "edited_text": None,
         "revision": next_revision,
         "model": model_name,
@@ -231,7 +238,9 @@ def append_transcription(
     })
     note["updated_at"] = entry["created_at"]
     atomic_write_json(note_path, note)
-    return {"note_id": note.get("note_id"), "status": "TRANSCRIBED", "revision": next_revision, "characters": len(result["text"])}
+    status_name = "TRANSCRIBED" if quality["status"] == "sufficient" else "TRANSCRIBED_NEEDS_REVIEW"
+    return {"note_id": note.get("note_id"), "status": status_name, "revision": next_revision,
+            "characters": len(provisional_text), "quality": quality}
 
 
 def _run_batch(args: argparse.Namespace) -> int:

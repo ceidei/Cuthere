@@ -343,6 +343,24 @@ class PushToTalkLifecycleTests(unittest.TestCase):
             "device": {"index": 0, "key": "fixture", "name": "Fixture mic"},
         })
 
+    def test_helper_learning_uses_quartz_edges_and_does_not_start_a_take(self):
+        backend = darwin_backend()
+        worker = self.make_worker(backend)
+        worker.ptt.platform = "darwin"
+        capture = worker.ptt.start_learning(30)
+        self.assertEqual(capture["state"], "capturing")
+        backend._notify_observer({"kind": "flags", "code": 0x3E,
+                                  "name": "RightControl", "flags": 270592})
+        backend._notify_observer({"kind": "flags", "code": 0x3E,
+                                  "name": "RightControl", "flags": 256})
+        state = worker.ptt.learning_snapshot()
+        self.assertEqual(state["state"], "complete")
+        self.assertEqual(state["candidate"]["binding"], "RightControl")
+        self.assertIsNone(worker.ptt.current)
+        self.assertIsNone(worker.ptt.recorder)
+        worker.ptt.cancel_learning()
+        self.assertIsNone(worker.ptt.learning)
+
     def test_hold_starts_recording_and_release_saves(self):
         backend = darwin_backend()
         worker = self.make_worker(backend)
@@ -516,6 +534,17 @@ class PushToTalkLifecycleTests(unittest.TestCase):
         diagnostic = json.loads((self.root / "ipc" / "ptt_key_diagnostic.json").read_text(encoding="utf-8"))
         self.assertEqual(diagnostic["backend"], "fake-startable")
         self.assertEqual(diagnostic["permission"], "ok")
+
+    def test_missing_input_monitoring_message_uses_the_host_not_a_guessed_product(self):
+        backend = darwin_backend()
+        worker = self.make_worker(backend)
+        with patch.object(backend, "health",
+                          return_value={"backend": "quartz-event-tap", "input_monitoring": False}):
+            permission, detail = worker.ptt._permission_state()
+        self.assertEqual(permission, "missing")
+        self.assertIn("宿主应用", detail)
+        self.assertNotIn("Adobe", detail)
+        self.assertNotIn("Premiere", detail)
 
 
 class FakeTap:
@@ -812,6 +841,81 @@ class DarwinTapLifecycleTests(unittest.TestCase):
         self.assertEqual(backend.poll("RightAlt+K"), (False, False, False))
         self.assertGreater(quartz.native_state_reads, 0,
                            "the ambiguous release must use the native side query")
+
+    def test_right_control_modifier_only_press_and_release_trigger_a_take(self):
+        backend, quartz = self.start(binding="RightControl")
+        quartz.set_physical_modifier(0x3E, True)  # Right Control
+        quartz.modifier_event(0x3E)
+        self.assertEqual(backend.poll("RightControl"), (True, True, True))
+        self.assertEqual(backend.health()["last_event"]["name"], "RightControl")
+        quartz.set_physical_modifier(0x3E, False)
+        quartz.modifier_event(0x3E)
+        self.assertEqual(backend.poll("RightControl"), (False, False, False))
+
+    def test_right_control_press_with_false_native_side_state_uses_the_family_flag(self):
+        backend, quartz = self.start(binding="RightControl")
+        # A non-standard keyboard can report the side-specific native query as
+        # false while the aggregate Control flag is set on the press edge.
+        quartz.set_physical_modifier(0x3E, False)
+        quartz.modifier_event(0x3E, flags=270592)  # exact user-observed Control+NonCoalesced flags
+        self.assertEqual(backend.poll("RightControl"), (True, True, True))
+        quartz.modifier_event(0x3E, flags=0)
+        self.assertEqual(backend.poll("RightControl"), (False, False, False))
+
+    def test_right_control_fallback_does_not_fabricate_after_unknown_rearm_state(self):
+        backend, quartz = self.start(binding="RightControl")
+        backend.set_armed(False)
+        backend._modifier_state_known = False
+        backend._hotkey_armed = True  # simulate the tap observing before reconcile
+        quartz.set_physical_modifier(0x3E, False)
+        quartz.modifier_event(0x3E, flags=270592)
+        self.assertEqual(backend.poll("RightControl"), (False, False, False),
+                         'an unknown post-rearm side state must not fabricate a press')
+
+    def test_right_control_diagnostic_is_off_by_default(self):
+        backend, _quartz = self.start(binding="RightControl")
+        health = backend.health()
+        self.assertFalse(health["right_control_diagnostic"]["active"])
+        self.assertEqual(health["recent_events"], [])
+        backend._record_event("key", 0x00, "A", True, 0)
+        self.assertEqual(backend.health()["recent_events"], [])
+
+    def test_right_control_diagnostic_is_explicit_bounded_and_excludes_other_keys(self):
+        backend, quartz = self.start(binding="RightControl")
+        backend.start_right_control_diagnostic(60)
+        # A normal key must never enter this temporary history.
+        backend._record_event("key", 0x00, "A", True, 0)
+        self.assertEqual(backend.health()["recent_events"], [])
+        quartz.set_physical_modifier(0x3E, False)
+        quartz.modifier_event(0x3E, flags=270592)
+        quartz.modifier_event(0x3E, flags=0)
+        entries = backend.health()["recent_events"]
+        self.assertEqual([(e["kind"], e["code"], e["down"]) for e in entries],
+                         [("modifier", 0x3E, True), ("modifier", 0x3E, False)])
+        self.assertTrue(all(e["code"] == 0x3E for e in entries))
+        self.assertTrue(backend.health()["right_control_diagnostic"]["active"])
+        backend.stop_right_control_diagnostic()
+        health = backend.health()
+        self.assertFalse(health["right_control_diagnostic"]["active"])
+        self.assertEqual(health["recent_events"], [])
+
+    def test_replay_three_real_right_control_flag_cycles_with_false_native_state(self):
+        backend, quartz = self.start(binding="RightControl")
+        quartz.set_physical_modifier(0x3E, False)  # observed real native answer
+        for _ in range(3):
+            quartz.modifier_event(0x3E, flags=270592)
+            self.assertEqual(backend.poll("RightControl"), (True, True, True))
+            quartz.modifier_event(0x3E, flags=256)
+            self.assertEqual(backend.poll("RightControl"), (False, False, False))
+
+    def test_opposite_control_side_still_blocks_the_fallback_press(self):
+        backend, quartz = self.start(binding="RightControl")
+        quartz.set_physical_modifier(0x3B, True)  # LeftControl physically held
+        quartz.set_physical_modifier(0x3E, False)
+        quartz.modifier_event(0x3B)
+        quartz.modifier_event(0x3E, flags=keymonitor_darwin.MODIFIER_FLAGS["Control"])
+        self.assertEqual(backend.poll("RightControl"), (False, False, False),
+                         'a held opposite Control side must keep the edge ambiguous')
 
     def test_rearm_reconciles_physical_modifier_state_before_accepting_an_edge(self):
         backend, quartz = self.start(binding="RightAlt")

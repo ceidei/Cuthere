@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceidei.github.io/cuthere/schemas/podcast/project.schema.json",
+  "title": "Cut Here podcast project configuration",
+  "type": "object",
+  "required": ["schema_version", "project", "cameras", "mics", "output"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "podcast-project/1.0"},
+    "project": {
+      "type": "object",
+      "required": ["id", "fps", "sequence_name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "fps": {"enum": [25]},
+        "sequence_name": {"type": "string", "minLength": 1},
+        "script_path": {"type": "string"},
+        "language": {"type": "string", "default": "zh"}
+      }
+    },
+    "cameras": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "offset_seconds": {"type": "number"},
+          "audio_track": {"type": "integer", "minimum": 0},
+          "parts": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "required": ["id"],
+              "additionalProperties": false,
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "path": {"type": "string", "minLength": 1},
+                "master_start_seconds": {"type": "number"},
+                "master_anchor_seconds": {"type": "number"},
+                "source_anchor_seconds": {"type": "number"},
+                "rate": {"type": "number", "exclusiveMinimum": 0}
+              }
+            }
+          }
+        }
+      }
+    },
+    "mics": {
+      "type": "array", "minItems": 1, "maxItems": 2,
+      "items": {
+        "type": "object", "required": ["id", "role", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "role": {"enum": ["A", "B", "mixed"]},
+          "path": {"type": "string", "minLength": 1},
+          "offset_seconds": {"type": "number"},
+          "speaker": {"type": "string"},
+          "parts": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "required": ["id"],
+              "additionalProperties": false,
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "path": {"type": "string", "minLength": 1},
+                "master_start_seconds": {"type": "number"},
+                "master_anchor_seconds": {"type": "number"},
+                "source_anchor_seconds": {"type": "number"},
+                "rate": {"type": "number", "exclusiveMinimum": 0}
+              }
+            }
+          }
+        }
+      }
+    },
+    "sync": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "max_offset_seconds": {"type": "number", "minimum": 0, "default": 180},
+        "drift_window_seconds": {"type": "number", "minimum": 10, "default": 60},
+        "min_confidence": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.35}
+      }
+    },
+    "transcript": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "provider": {"enum": ["faster_whisper", "precomputed"], "default": "faster_whisper"},
+        "model_path": {"type": "string"},
+        "language": {"type": "string", "default": "zh"},
+        "beam_size": {"type": "integer", "minimum": 1, "default": 5},
+        "initial_prompt": {"type": "string"},
+        "vad_filter": {"type": "boolean", "default": false},
+        "allow_download": {"type": "boolean", "default": false},
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["source_id", "transcript_path"],
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {"type": "string"},
+              "part_id": {"type": "string"},
+              "transcript_path": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "type": "object", "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {"enum": ["command", "none"]},
+            "command": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            "timeout_seconds": {"type": "number", "minimum": 1, "maximum": 600, "default": 120}
+          }
+        },
+        "max_delete_ratio": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.35},
+        "require_agent": {"type": "boolean", "default": false},
+        "technical_only_preview": {"type": "boolean", "default": false}
+      }
+    },
+    "output": {
+      "type": "object", "required": ["dir"],
+      "additionalProperties": false,
+      "properties": {
+        "dir": {"type": "string", "minLength": 1},
+        "sequence_name": {"type": "string"},
+        "keep_source_files": {"type": "boolean", "default": true}
+      }
+    }
+  }
+}

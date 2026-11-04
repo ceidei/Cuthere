@@ -1,13 +1,16 @@
 # Cuthere · 剪这儿
 
-**Say the note in Premiere. Let an agent make the edit.**
+**Rough-cut a podcast, review the editing draft, then say what to change in Premiere.**
 
 Hold the recording shortcut while you watch the cut and speak. Cuthere keeps the recording, the transcript and the exact timeline position together, then hands the batch to a local coding agent that plans the change, builds a new sequence and reads the result back from Premiere.
 
-Current version: **1.1.0-alpha.6** — Windows 1.0.1 is the released path; macOS is an experimental candidate. Automated checks pass on Windows and Apple silicon macOS. It has not been exercised on real Mac hardware with Premiere, a microphone or a physical key.
-[Windows stable](https://github.com/ceidei/cuthere/releases/latest) · [macOS experimental](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.6) · [Tests and compatibility](docs/en/RELEASE_STATUS.md) · [中文说明](README.zh-CN.md)
+Current version: **1.1.0-alpha.7 (experimental)**. Windows **1.0.1** remains the stable release. Capture has been exercised on real Mac hardware: Intel, macOS 13.7.8, Premiere Pro 2024 24.3, with a physical key and microphone. The current candidate also has automated checks of the actual Mac panel correction/save, an explicit one-second edit, Premiere readback and rollback. Recognition errors require listening and text correction. Apple silicon / macOS 14+ has historical automated CI coverage; no physical Apple-silicon microphone or Premiere acceptance is claimed. See the test record for exact scopes.
+[Windows stable](https://github.com/ceidei/cuthere/releases/latest) · [Podcast preview · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7) · [Tests and compatibility](docs/en/RELEASE_STATUS.md) · [中文说明](README.zh-CN.md)
 
 ## Features
+
+- **Podcast rough cut**: align one camera and one or two microphones, retain A/B speech evidence, and build an editable keep/remove plan.
+- **Automatic text-draft review**: give a local agent timed utterances and editing context, validate its responses, and retain unresolved findings.
 
 - **Comment while watching**: hold-to-record, release to save; a note is tied to the playhead, the selected clips or an in/out range.
 - **Your own recording key**: **F8** on Windows and **Right Option** on macOS by default, or any supported function key, letter, digit or modifier combination. Change it in the panel or from a local agent (`cuthere shortcut set ...`); both use one saved setting.
@@ -32,13 +35,15 @@ Notes can concern sound, picture or the relationship between them. What can actu
 
 ### Install with an agent
 
-Download and unzip the [release package](https://github.com/ceidei/cuthere/releases/latest), give the folder to a local Codex session and send:
+For podcast rough cuts and text-draft review, download the platform source ZIP from the [1.1.0-alpha.7 experimental release](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7). Unzip it, give the folder to a local agent and send:
 
 > Read README.md, install Cuthere for me, prepare the transcription model, and check recording, transcription and the Premiere connection. Use a separate test project and keep backups of the existing project and extensions.
 
 Save your work, restart Premiere when asked, choose a microphone and record one test note with the default shortcut (F8 on Windows). The first installation needs a network connection for dependencies and the transcription model.
 
 ### Manual install
+
+The commands below run from the unzipped package folder. On Windows with Premiere Pro 2024, add `-CepVersion 11`; the default targets CEP 12. When upgrading, preserve your chosen model with `-Model` / `--model`.
 
 In the unzipped folder, run PowerShell:
 
@@ -58,19 +63,19 @@ The installer uses a per-user Python environment and backs up any previous insta
 The candidate source package unpacks to a folder containing `install.sh`:
 
 ```bash
-unzip cuthere-1.1.0-alpha.6-macos-source.zip -d cuthere-1.1.0-alpha.6-macos-source
-cd cuthere-1.1.0-alpha.6-macos-source
+unzip cuthere-1.1.0-alpha.7-macos-source.zip -d cuthere-1.1.0-alpha.7-macos-source
+cd cuthere-1.1.0-alpha.7-macos-source
 
 ./install.sh --check-only   # Python 3.11, FFmpeg, CEP folder, disk, host scope
 ./install.sh                # DEFAULT: prints the plan, writes nothing
 ./install.sh --apply        # install for the current user
 ```
 
-This candidate is scoped to **Apple silicon (arm64) Macs running macOS 14 or later**. The pinned runtime cannot be installed on an Intel Mac, so the installer refuses an unsupported CPU or OS version before changing anything. See [docs/MACOS.md](docs/MACOS.md) for permissions, Function-key conflicts and troubleshooting.
+This candidate supports **Apple silicon (arm64) Macs on macOS 14 or later**, plus a **conditional Intel (x86_64) profile on macOS 13.0 or later** with its own pinned dependency file. The installer selects the profile from the CPU and refuses an unsupported CPU or OS version before changing anything. See [docs/MACOS.md](docs/MACOS.md) for permissions, Function-key conflicts and troubleshooting.
 
 The installer in this source tree enables the development-extension flag for **CEP 11 (Premiere Pro 2024)** and **CEP 12 (Premiere Pro 2025)** by default, covering the loading settings both releases need; other causes of a missing panel are still possible. `./install.sh --apply --cep-version 11` (or `12`) restricts the change to one version.
 
-The published **1.1.0-alpha.6** package predates this change and only sets CEP 12 by default. For Premiere Pro 2024, either run that package's installer with `./install.sh --apply --cep-version 11`, or add the missing key with `defaults write com.adobe.CSXS.11 PlayerDebugMode -string 1`. Installing from this source tree sets both. Then fully quit Premiere (⌘Q) and reopen it.
+The older **1.1.0-alpha.6** package only sets CEP 12 by default. If you are using that package with Premiere Pro 2024, run its installer with `./install.sh --apply --cep-version 11`, or add the missing key with `defaults write com.adobe.CSXS.11 PlayerDebugMode -string 1`. The current installer sets both. Then fully quit Premiere (⌘Q) and reopen it.
 
 Recording needs macOS **Microphone** permission whichever way a take is started: the recording shortcut or the panel's own Start/Stop buttons. Hold-to-talk also needs the key-monitoring permission macOS asks for — **Accessibility**, and on some systems **Input Monitoring**. Without key monitoring the panel buttons still record; without microphone permission nothing records. Cuthere cannot grant these permissions; grant the ones the system prompt or the panel's Connection diagnostics asks for.
 
@@ -124,3 +129,13 @@ Include the software versions, reproduction steps and expected versus actual res
 ## Licence
 
 [MIT](LICENSE). Premiere, agent products and third-party dependencies keep their own terms. This is an independent third-party extension. See [licensing and privacy](docs/en/LICENSING_AND_PRIVACY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Edit a podcast
+
+Start with the [podcast quick start](docs/podcast/QUICKSTART.md). It covers source configuration, local or precomputed transcription, waveform synchronization, A/B microphone routing, rough-cut decisions, agent review, a new Premiere preview, voice revisions and rollback.
+
+The podcast workflow currently supports **25 fps**, one logical camera angle with optional split files, and one or two microphones. Rendered audio stems use 48 kHz, 24-bit PCM. The legacy fixed-command review executor's **10 seconds** range limit remains separate from the podcast pipeline.
+
+Codex is not required: the file and CLI protocol can be used by another local agent, including WorkBuddy or Hermes. Individual product integrations have separate test coverage. Full-library visual understanding and retrieval are outside this release and remain separate 2.0 work.
+
+Local transcription does not upload audio. When an agent reviews text or plans edits, its configured provider determines how that text is processed. Proof-read uncertain recognition before using it as an editing instruction.

@@ -1,18 +1,19 @@
 # Cuthere on macOS
 
-> **Status: experimental (1.1.0-alpha.6).** The macOS code paths are written and covered by automated checks; the last recorded macOS arm64 run is [39560295086](https://github.com/ceidei/cuthere/actions/runs/39560295086) for a preceding tree (commit `03dd0ded`). They have **not** run on a real Mac with Premiere Pro, a microphone and a physical key: no microphone capture, Right Option/F8 press, TCC permission prompt, CEP panel load or agent edit is recorded, and this candidate has not been through CI. Use a test project, keep backups, and read [the acceptance checklist](#acceptance-checklist-for-a-real-mac) before trusting it.
+> **Status: experimental (1.1.0-alpha.7).** Physical key/microphone capture and saved timeline positioning have been exercised on one Intel iMac (macOS 13.7.8, Premiere Pro 2024 24.3). The current candidate has automated actual-CEP correction/save and explicit one-second edit/readback/rollback evidence on that Intel setup. The physical take has recognition errors; listen and correct before editing. Apple silicon has historical automated CI coverage only; no physical Apple-silicon microphone/Premiere acceptance is claimed. See [tests and compatibility](en/RELEASE_STATUS.md).
 
-## Host scope: Apple silicon on macOS 14 or later
+## Host scope: Apple silicon macOS 14+, or Intel macOS 13+ (conditional)
 
-This first macOS candidate is scoped to **Apple silicon (arm64) Macs running macOS 14.0 or later**. The shared pinned runtime cannot be installed on an Intel Mac, and the installer refuses an unsupported CPU or OS version before it creates a folder, environment or preference.
+The default profile is **Apple silicon (arm64) Macs running macOS 14.0 or later**. A **conditional Intel (x86_64) profile for macOS 13.0 or later** uses its own pinned dependency file, `requirements-macos-intel.txt`; the installer selects it from the CPU and still refuses anything outside both profiles before creating a folder, environment or preference. The Intel profile is conditional: it has only been exercised on one iMac and is not a promise for every Intel Mac.
 
-The scope comes from the official wheel metadata of the pinned dependencies:
+The profiles come from the official wheel metadata of the pinned dependencies:
 
-- [`onnxruntime==1.31.0`](https://pypi.org/project/onnxruntime/1.31.0/#files) publishes macOS wheels only for macOS 14+ arm64 (`cp311`–`cp314`, `macosx_14_0_arm64`). There is no macOS x86_64 wheel.
-- [`av==18.1.0`](https://pypi.org/project/av/18.1.0/#files) publishes an arm64 wheel for macOS 14 (`cp311-abi3-macosx_14_0_arm64`). Its Intel wheel does not help while `onnxruntime` has no Intel macOS wheel.
+- [`onnxruntime==1.31.0`](https://pypi.org/project/onnxruntime/1.31.0/#files) (default arm64 profile) publishes macOS wheels only for macOS 14+ arm64 (`cp311`–`cp314`, `macosx_14_0_arm64`). There is no macOS x86_64 wheel.
+- The Intel profile uses [`onnxruntime==1.23.2`](https://pypi.org/project/onnxruntime/1.23.2/#files) (last line with a `cp311-macosx_13_0_x86_64` wheel), [`tokenizers==0.20.3`](https://pypi.org/project/tokenizers/0.20.3/#files) and [`huggingface_hub==0.28.1`](https://pypi.org/project/huggingface-hub/0.28.1/#files); `hf-xet` is omitted because it has no Intel macOS wheel and that hub version does not require it. All other pins match the default set.
+- [`av==18.1.0`](https://pypi.org/project/av/18.1.0/#files) publishes an arm64 wheel for macOS 14 (`cp311-abi3-macosx_14_0_arm64`); the Intel profile uses the same version because an Intel wheel is available.
 - The optional PyObjC 11.1 frameworks are universal2 wheels, but they only provide the key backend; permissions and hardware acceptance are still required.
 
-The installer prints the detected machine and macOS version in its plan and records the result in `current_install.json` (`host_support`). An unsupported host is rejected with the exact reason and changes nothing.
+The installer prints the detected machine, the selected dependency profile and the macOS version in its plan and records them in `current_install.json` (`host_support`, `dependency_profile`, `requirements`). An unsupported host is rejected with the exact reason and changes nothing.
 
 ## What works the same as Windows
 
@@ -40,7 +41,7 @@ Everything that is not a Windows API is shared code:
 
 ### Prerequisites
 
-1. **An Apple silicon Mac on macOS 14.0 or later.** The wheel metadata above is the reason; the installer checks it first.
+1. **An Apple silicon Mac on macOS 14.0 or later**, or an **Intel Mac on macOS 13.0 or later** (conditional profile). The wheel metadata above is the reason; the installer checks the host and selects the matching dependency file first.
 2. **Python 3.11** from [python.org](https://www.python.org/downloads/macos/). The installer insists on exactly 3.11 (it is what the runtime is tested with) and looks for `python3.11` on `PATH`, then the framework location, then `--python /path/to/python3.11`. It will not install Python for you.
 3. **Adobe Premiere Pro** with CEP support, installed normally.
 4. **FFmpeg** on `PATH` (`brew install ffmpeg`) — needed for media probing and for complex agent edits, not for recording.
@@ -49,8 +50,8 @@ Everything that is not a Windows API is shared code:
 Unzip the candidate package into a normal folder (the archive root is the project root):
 
 ```bash
-unzip cuthere-1.1.0-alpha.6-macos-source.zip -d cuthere-1.1.0-alpha.6-macos-source
-cd cuthere-1.1.0-alpha.6-macos-source
+unzip cuthere-1.1.0-alpha.7-macos-source.zip -d cuthere-1.1.0-alpha.7-macos-source
+cd cuthere-1.1.0-alpha.7-macos-source
 ```
 
 Check the environment and the plan first:
@@ -72,8 +73,8 @@ The plan shows: host support, target extension folder, runtime folder with a ver
 
 `--apply`:
 
-1. Creates `~/Library/Application Support/Cuthere/versions/f8-<version>-<stamp>/` with a copy of `engine/`, `services/`, `scripts/`, `docs/` and a `VERSION` file.
-2. Creates an isolated virtual environment with `python3.11 -m venv` and installs `requirements-macos.txt` (the pinned common set; `requirements-macos-optional.txt` with PyObjC is attempted next and a failure is recorded, not fatal).
+1. Creates `~/Library/Application Support/Cuthere/versions/f8-<version>-<stamp>/` with a copy of `engine/`, `services/`, `scripts/`, `docs/`, `podcast_pipeline/` and a `VERSION` file.
+2. Creates an isolated virtual environment with `python3.11 -m venv` and installs the profile's pinned set (`requirements-macos.txt` for Apple silicon, `requirements-macos-intel.txt` for the conditional Intel profile; `requirements-macos-optional.txt` with PyObjC is attempted next and a failure is recorded, not fatal).
 3. Downloads the chosen faster-whisper model **only** with `--download-model`. Without it, a missing cache is reported and the panel is still installed; automatic transcription will say the model is missing until you prepare it.
 4. Copies the panel into a staging folder, removes the Windows-only `CEFCommandLine` (Direct3D/Vulkan) block from that copy, and writes `runtime.json` with helper entries, IPC root, bridge folder, model, and an explicit `language` (`--language auto|zh|en|...`, default `auto`). A language recorded by an earlier installation is preserved; `--language` is only needed to change it.
 5. Backs up the previous `AutoVideoEditReviewCapture` folder into the runtime backup folder, moves the staged panel into place, and writes `current_install.json`.
@@ -139,8 +140,18 @@ You can change the shortcut in the panel or from the CLI; both read and write th
 
 | Where | What to do |
 |---|---|
-| Panel | *录音快捷键 → 设置*, press the key or combination, check the preview, then **保存**. **取消**/Esc leaves the current value; **恢复默认** returns to Right Option. |
+| Panel | *录音快捷键 → 按键录入*, press the actual key or combination; the candidate appears immediately and **保存** is enabled only for a complete binding. If the key-capture dialog does not show a candidate (some non-standard keyboards), use the smaller **备用：手动输入** field. **取消**/Esc leaves the current value; **恢复默认** returns to Right Option. |
 | CLI | `cuthere shortcut show`, `cuthere shortcut set RightOption`, `cuthere shortcut set "Ctrl+Shift+K" --dry-run`, `cuthere shortcut reset`, `cuthere shortcut restore-previous`, `cuthere shortcut test-state`, `cuthere shortcut grammar` |
+
+If the panel's **按键录入** button is focused but keys do not appear, the panel now moves
+focus to its internal capture field and accepts the same keydown stream; the candidate
+is shown before **保存**. The smaller **备用：手动输入** field remains only as a fallback
+and is not the primary flow. The global tap is listen-only: if a saved chord produces no
+recording, grant **Input Monitoring** to the application that hosts this panel (the NLE
+you are using; use the name macOS actually lists), then quit and reopen that application.
+The panel's **Start/Stop** buttons remain available if the shortcut still cannot be used.
+A chord that the host application also uses will still reach it; choose another
+combination if that happens.
 
 The authoritative file is `~/Library/Application Support/Cuthere/shortcut.json` (`%LOCALAPPDATA%\AutoVideoEdit\PremiereReview\shortcut.json` on Windows). It holds the canonical binding, its display text, who set it and the previous value. `shortcut.last-good.json` next to it keeps the **last value that was successfully in force** (for example F10 after F9 then F10): a truncated or hand-edited `shortcut.json` falls back to it, and the panel says so instead of silently reverting to F8 or to the older F9. The `previous_binding` recorded inside both files remains the separate undo value used by `cuthere shortcut restore-previous`.
 
@@ -242,7 +253,7 @@ Uninstall never deletes `<project>/work/` or `<project>/output/`: your notes, re
 
 ## Troubleshooting
 
-**`./install.sh` says the host is not supported.** The candidate requires Apple silicon on macOS 14 or later. `./install.sh --check-only` prints the detected machine and version; Intel Macs are out of scope for the pinned runtime.
+**`./install.sh` says the host is not supported.** The candidate supports Apple silicon on macOS 14 or later, and — as a conditional profile — Intel x86_64 on macOS 13.0 or later. `./install.sh --check-only` prints the detected machine, version and selected dependency profile; anything else is refused before changes are made.
 
 **`./install.sh` says Python 3.11 was not found.** Install it from python.org, pass `--python /Library/Frameworks/Python.framework/Versions/3.11/bin/python3.11`, or set `CUTHERE_PYTHON` to that path. `install.sh` honours the same `--python` value it uses to run itself.
 
@@ -259,7 +270,7 @@ The default installation sets both, so a fresh install from this source tree sho
 defaults write com.adobe.CSXS.11 PlayerDebugMode -string 1
 ```
 
-The published **1.1.0-alpha.6** archive predates this change and only sets CEP 12. With that package, run `./install.sh --apply --cep-version 11` to add the CEP 11 flag, or use the `defaults write` command above. Then **fully quit Premiere (⌘Q)** and reopen it; closing the window is not enough. If both Premiere Pro 2024 and 2025 are installed on this Mac, both flags must stay set.
+The older **1.1.0-alpha.6** archive only sets CEP 12 by default. With that package, run `./install.sh --apply --cep-version 11` to add the CEP 11 flag, or use the `defaults write` command above. The current installer sets both. Then **fully quit Premiere (⌘Q)** and reopen it; closing the window is not enough. If both Premiere Pro 2024 and 2025 are installed on this Mac, both flags must stay set.
 
 **The panel is blank or the helper never connects.** Run `cuthere doctor`; check `<runtime>/ipc/f8-<version>/status.json` is being updated (its timestamp moves every half second). If the helper process cannot start, run the entry by hand to see the error:
 

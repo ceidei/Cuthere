@@ -15,6 +15,7 @@
     var showAllDevices = false;
     var previewTimer = null;
     var contextRefreshing = false;
+    var lastContextAttempt = 0;
     var statusTimer = null;
     var heartbeatTimer = null;
     var transcriptionTimer = null;
@@ -214,6 +215,9 @@
     }
     function heartbeat() {
         try {
+            if (shortcutRecorder && Date.now() - (shortcutRecorder.startedAt || Date.now()) > 30000) {
+                cancelShortcut("快捷键录入超时，已恢复原来的 " + shortcutLabel() + "。");
+            }
             var heartbeatPath = join(ipcRoot, "heartbeat.json");
             resultError(window.cep.fs.writeFile(heartbeatPath, JSON.stringify({ at: new Date().toISOString(), panel_id: "review_capture_panel" })), "更新录音助手心跳失败");
             writePttArm();
@@ -304,6 +308,60 @@
             showNotice("已沿用你之前选择的录音快捷键 " + shortcutLabel() + "。", "good");
         }, 8000);
     }
+    function shortcutModBase(token) {
+        return String(token || "").replace(/^(Left|Right)/, "");
+    }
+    function shortcutAddModifier(token) {
+        if (!shortcutRecorder || !token) { return; }
+        var base = shortcutModBase(token);
+        var existing = shortcutRecorder.modifiers.filter(function (item) { return shortcutModBase(item) === base; })[0];
+        if (existing) {
+            // A side-qualified event is more precise than the generic flag.
+            if (existing !== token && /^(Left|Right)/.test(token) && !/^(Left|Right)/.test(existing)) {
+                shortcutRecorder.modifiers[shortcutRecorder.modifiers.indexOf(existing)] = token;
+            }
+            return;
+        }
+        shortcutRecorder.modifiers.push(token);
+    }
+    function shortcutRemoveModifier(base) {
+        if (!shortcutRecorder) { return; }
+        shortcutRecorder.modifiers = shortcutRecorder.modifiers.filter(function (item) {
+            return shortcutModBase(item) !== base;
+        });
+    }
+    function shortcutPartialDisplay() {
+        if (!shortcutRecorder || !shortcutRecorder.modifiers.length) { return ""; }
+        if (isMac()) {
+            var symbols = { Control: "⌃", Alt: "⌥", Shift: "⇧", Meta: "⌘" };
+            return shortcutRecorder.modifiers.map(function (item) {
+                return symbols[shortcutModBase(item)] || "";
+            }).join("") + " + …";
+        }
+        var words = { Control: "Ctrl", Alt: "Alt", Shift: "Shift", Meta: "Win" };
+        return shortcutRecorder.modifiers.map(function (item) {
+            return words[shortcutModBase(item)] || shortcutModBase(item);
+        }).join("+") + "+…";
+    }
+    function shortcutSyncModifierFlags(event) {
+        if (!shortcutRecorder) { return []; }
+        var previous = shortcutRecorder.flagState ||
+            { ctrl: false, shift: false, alt: false, meta: false };
+        var next = {
+            ctrl: !!event.ctrlKey, shift: !!event.shiftKey,
+            alt: !!event.altKey, meta: !!event.metaKey
+        };
+        shortcutRecorder.flagState = next;
+        var changed = [];
+        var families = [["ctrl", "Control"], ["alt", "Alt"], ["shift", "Shift"], ["meta", "Meta"]];
+        families.forEach(function (pair) {
+            if (next[pair[0]] === previous[pair[0]]) { return; }
+            if (next[pair[0]]) { shortcutAddModifier(pair[1]); }
+            else { shortcutRemoveModifier(pair[1]); }
+            changed.push(pair[1]);
+        });
+        return changed;
+    }
     function shortcutHintText() {
         if (shortcutRecorder) {
             if (shortcutRecorder.error) { return shortcutRecorder.error + "（Esc 取消）"; }
@@ -312,6 +370,9 @@
                 try { notes = shortcuts().conflicts(shortcutRecorder.preview, shortcutPlatform()); } catch (e) { notes = []; }
                 return "将设为 " + shortcutRecorder.preview.display + "，点“保存”生效。" +
                     (notes.length ? " " + notes[0] : "") + "（Esc 取消）";
+            }
+            if (shortcutRecorder.partial) {
+                return "已按下 " + shortcutRecorder.partial + "，继续按一个字母、数字或功能键；Esc 取消。";
             }
             return "请按下想要的按键或组合（功能键 " + (isMac() ? "F1–F12" : "F1–F11") +
                 "、字母、数字，可加修饰键）；单独按修饰键只支持 macOS 的左右键。Esc 取消。";
@@ -337,7 +398,8 @@
         return parts.join(" ");
     }
     function renderShortcut() {
-        var display = shortcutRecorder && shortcutRecorder.preview ? shortcutRecorder.preview.display : shortcutLabel();
+        var display = shortcutRecorder && shortcutRecorder.preview ? shortcutRecorder.preview.display :
+            (shortcutRecorder && shortcutRecorder.partial ? shortcutRecorder.partial : shortcutLabel());
         var label = $("ptt-key-label"); if (label) { label.textContent = display; }
         var inline = $("ptt-key-label-inline"); if (inline) { inline.textContent = display; }
         var output = $("ptt-shortcut-display");
@@ -359,6 +421,10 @@
         if (cancel) { cancel.hidden = !capturing; }
         if (record) { record.hidden = capturing; record.disabled = capturing || taking || busy || !online; }
         if (reset) { reset.disabled = capturing || taking || busy || !online; }
+        var manual = $("ptt-manual"), manualSave = $("ptt-manual-save"), preset = $("ptt-preset-normal");
+        if (manual) { manual.disabled = taking || busy || !online; }
+        if (manualSave) { manualSave.disabled = taking || busy || !online; }
+        if (preset) { preset.disabled = taking || busy || !online; }
     }
     function onShortcutListeners(add) {
         var method = add ? "addEventListener" : "removeEventListener";
@@ -371,26 +437,131 @@
             document.removeEventListener("keyup", onShortcutKeyUp, true);
         }
     }
+    function focusShortcutSink() {
+        var sink = $("ptt-capture-sink");
+        if (!sink) { return; }
+        try { sink.focus({ preventScroll: true }); }
+        catch (e) { try { sink.focus(); } catch (ignored) { /* best effort */ } }
+    }
     function beginShortcutCapture() {
         if (shortcutRecorder || busy) { return; }
         if (!workerIsOnline()) { showNotice("录音助手未连接，暂时不能修改快捷键。", "error"); return; }
-        shortcutRecorder = { preview: null, error: "", modifiers: [], sawModifier: false, sawKey: false };
+        if (shortcutPlatform() === "darwin") {
+            startHelperShortcutCapture();
+            return;
+        }
+        shortcutRecorder = { preview: null, error: "", partial: "", complete: false,
+            startedAt: Date.now(),
+            modifiers: [], sawModifier: false, sawKey: false,
+            flagState: { ctrl: false, shift: false, alt: false, meta: false } };
         onShortcutListeners(true);
         try { writePttArm(); } catch (e) { /* the dialog must open even if the arm file cannot be refreshed */ }
         renderShortcut();
-        showNotice("按下想要的按键或组合；Esc 取消。", "good");
+        // CEP can leave keyboard focus in the host application even after the
+        // user clicks a panel button.  A focused text field inside the panel
+        // makes the webview the key target; keydown still reaches the document
+        // capture listener below.
+        focusShortcutSink();
+        showNotice("按下实际按键或组合；候选会立即显示，点“保存”生效。Esc 取消。", "good");
+    }
+    function startHelperShortcutCapture() {
+        shortcutRecorder = { mode: "helper", captureId: "", preview: null, error: "",
+            partial: "", complete: false, startedAt: Date.now() };
+        try { writePttArm(); } catch (e) { /* best effort */ }
+        renderShortcut();
+        sendRequest("shortcut_capture_start", { timeout_seconds: 30 }, function (error, result) {
+            if (!shortcutRecorder || shortcutRecorder.mode !== "helper") { return; }
+            if (error || !result || !result.capture_id) {
+                var recovered = readJson(join(ipcRoot, "shortcut_capture.json"));
+                if (recovered && recovered.capture_id && recovered.state === "capturing") {
+                    shortcutRecorder.captureId = recovered.capture_id;
+                    shortcutRecorder.helperTimer = setInterval(pollHelperShortcutCapture, 120);
+                    renderShortcut();
+                    showNotice("按键学习已启动；请按下实际按键或组合。", "good");
+                    return;
+                }
+                shortcutRecorder = null;
+                beginShortcutCaptureDom();
+                showNotice("系统按键学习未启动，已退回面板按键捕获。", "error");
+                return;
+            }
+            shortcutRecorder.captureId = result.capture_id;
+            shortcutRecorder.helperTimer = setInterval(pollHelperShortcutCapture, 120);
+            renderShortcut();
+            showNotice("请按下实际按键或组合；松开后候选会显示，点“保存”生效。Esc 取消。", "good");
+        }, 12000);
+    }
+    function beginShortcutCaptureDom() {
+        if (shortcutRecorder || busy) { return; }
+        shortcutRecorder = { preview: null, error: "", partial: "", complete: false,
+            startedAt: Date.now(), modifiers: [], sawModifier: false, sawKey: false,
+            flagState: { ctrl: false, shift: false, alt: false, meta: false } };
+        onShortcutListeners(true);
+        try { writePttArm(); } catch (e) { /* best effort */ }
+        renderShortcut();
+        focusShortcutSink();
+        showNotice("按下实际按键或组合；候选会立即显示，点“保存”生效。Esc 取消。", "good");
+    }
+    function pollHelperShortcutCapture() {
+        if (!shortcutRecorder || shortcutRecorder.mode !== "helper" || !shortcutRecorder.captureId) { return; }
+        var path = join(ipcRoot, "shortcut_capture.json");
+        var read = window.cep.fs.readFile(path);
+        if (!read || read.err !== 0 || !read.data) { return; }
+        var state;
+        try { state = JSON.parse(read.data); } catch (e) { return; }
+        if (!state || state.capture_id !== shortcutRecorder.captureId) { return; }
+        if (state.state === "complete" && state.candidate && state.candidate.binding) {
+            try {
+                var preview = shortcuts().parse(state.candidate.binding, shortcutPlatform());
+                shortcutRecorder.preview = preview;
+                shortcutRecorder.complete = true;
+                shortcutRecorder.partial = "";
+                shortcutRecorder.error = "";
+            } catch (e) {
+                shortcutRecorder.error = e.message || "这个按键不能作为录音快捷键。";
+            }
+            renderShortcut();
+            return;
+        }
+        if (state.state === "cancelled" || state.state === "expired" || state.state === "error") {
+            var message = state.state === "expired" ? "按键录入超时，已取消；当前仍为 " + shortcutLabel() + "。" :
+                state.state === "cancelled" ? "已取消修改录音快捷键；当前仍为 " + shortcutLabel() + "。" :
+                "按键学习失败：" + (state.error || "未知错误");
+            cancelHelperShortcut(message);
+            return;
+        }
+        if (state.partial) { shortcutRecorder.partial = state.partial; }
+        if (state.error) { shortcutRecorder.error = state.error; }
+        renderShortcut();
+    }
+    function cancelHelperShortcut(message) {
+        if (!shortcutRecorder || shortcutRecorder.mode !== "helper") { return; }
+        if (shortcutRecorder.helperTimer) { clearInterval(shortcutRecorder.helperTimer); }
+        shortcutRecorder = null;
+        sendRequest("shortcut_capture_cancel", {}, function () { /* best effort */ }, 4000);
+        renderShortcut();
+        showNotice(message);
     }
     function endShortcutCapture() {
         if (!shortcutRecorder) { return; }
+        if (shortcutRecorder.helperTimer) { clearInterval(shortcutRecorder.helperTimer); }
+        var helper = shortcutRecorder.mode === "helper";
+        var captureId = shortcutRecorder.captureId;
+        var saved = !!shortcutRecorder.saved;
         onShortcutListeners(false);
         shortcutRecorder = null;
+        var sink = $("ptt-capture-sink");
+        if (sink) { try { sink.blur(); } catch (e) { /* best effort */ } }
+        if (helper && captureId && !saved) {
+            sendRequest("shortcut_capture_cancel", {}, function () { /* best effort */ }, 4000);
+        }
         try { writePttArm(); } catch (e) { /* */ }
         renderShortcut();
     }
-    function cancelShortcut() {
+    function cancelShortcut(message) {
         if (!shortcutRecorder) { return; }
         endShortcutCapture();
-        showNotice("已取消修改录音快捷键；当前仍为 " + shortcutLabel() + "。");
+        showNotice(message || ("已取消修改录音快捷键；当前仍为 " + shortcutLabel() + "。"));
     }
     function onShortcutKeyDown(event) {
         if (!shortcutRecorder) { return; }
@@ -398,37 +569,90 @@
         if (event.stopPropagation) { event.stopPropagation(); }
         var api = shortcuts();
         if (api.isEscape(event)) { cancelShortcut(); return; }
+        if (shortcutRecorder.complete) { return; }
         var token = api.modifierToken(event);
+        shortcutSyncModifierFlags(event);
         if (token) {
-            if (shortcutRecorder.modifiers.indexOf(token) < 0) { shortcutRecorder.modifiers.push(token); }
+            shortcutAddModifier(token);
             shortcutRecorder.sawModifier = true;
             shortcutRecorder.preview = null;
             shortcutRecorder.error = "";
+            shortcutRecorder.partial = shortcutPartialDisplay();
+            renderShortcut();
+            return;
+        }
+        // Old CEP Chromium on a non-standard keyboard can report a modifier
+        // edge as key="Unidentified", code="KeyA" with only the modifier flags
+        // changed. It must not become the main key "A"; the flag transition
+        // above is the reliable part.
+        if (event.key === "Unidentified") {
+            shortcutRecorder.sawModifier = true;
+            shortcutRecorder.preview = null;
+            shortcutRecorder.error = "";
+            shortcutRecorder.partial = shortcutPartialDisplay();
             renderShortcut();
             return;
         }
         var chord = api.chordFromEvent(event, shortcutPlatform());
         shortcutRecorder.sawKey = true;
-        if (!chord.ok) { shortcutRecorder.preview = null; shortcutRecorder.error = chord.message || "这个按键不能作为录音快捷键。"; }
-        else { shortcutRecorder.preview = chord.preview; shortcutRecorder.error = ""; }
+        if (!chord.ok) {
+            shortcutRecorder.preview = null;
+            shortcutRecorder.partial = "";
+            shortcutRecorder.error = chord.message || "这个按键不能作为录音快捷键。";
+        } else {
+            shortcutRecorder.preview = chord.preview;
+            shortcutRecorder.partial = "";
+            shortcutRecorder.complete = true;
+            shortcutRecorder.error = "";
+        }
         renderShortcut();
     }
     function onShortcutKeyUp(event) {
-        if (!shortcutRecorder) { return; }
+        if (!shortcutRecorder || shortcutRecorder.complete) { return; }
         var api = shortcuts();
         var token = api.modifierToken(event);
-        if (!token) { return; }
-        var index = shortcutRecorder.modifiers.indexOf(token);
-        if (index >= 0) { shortcutRecorder.modifiers.splice(index, 1); }
-        if (shortcutRecorder.sawKey || shortcutRecorder.modifiers.length || !shortcutRecorder.sawModifier) { return; }
+        shortcutSyncModifierFlags(event);
+        if (token) {
+            shortcutRemoveModifier(shortcutModBase(token));
+            shortcutRecorder.partial = shortcutPartialDisplay();
+        }
+        if (shortcutRecorder.sawKey || shortcutRecorder.modifiers.length || !token) {
+            renderShortcut();
+            return;
+        }
         // Only a modifier was pressed and released: that is a modifier-only
         // binding (macOS Right Option by default, and the macOS default now).
-        try { shortcutRecorder.preview = api.parse(token, shortcutPlatform()); shortcutRecorder.error = ""; }
-        catch (error) { shortcutRecorder.preview = null; shortcutRecorder.error = error.message; }
+        try {
+            shortcutRecorder.preview = api.parse(token, shortcutPlatform());
+            shortcutRecorder.complete = true;
+            shortcutRecorder.partial = "";
+            shortcutRecorder.error = "";
+        } catch (error) {
+            shortcutRecorder.preview = null;
+            shortcutRecorder.error = error.message;
+        }
         renderShortcut();
     }
     function saveShortcut() {
         if (!shortcutRecorder || !shortcutRecorder.preview) { return; }
+        if (shortcutRecorder.mode === "helper") {
+            var helperCapture = shortcutRecorder.captureId;
+            sendRequest("shortcut_capture_commit", {}, function (error, result) {
+                if (error) {
+                    var helperDetail = result && result.code ? result.code + "：" + (result.message || error.message) : error.message;
+                    showNotice("快捷键未保存：" + helperDetail, "error");
+                    if (shortcutRecorder) { shortcutRecorder.error = helperDetail; renderShortcut(); }
+                    return;
+                }
+                if (shortcutRecorder) { shortcutRecorder.saved = true; }
+                adoptShortcut(result);
+                endShortcutCapture();
+                showNotice(result && result.pending ?
+                    "已保存 " + result.display + "；正在录音，本次录音结束后生效。" :
+                    "录音快捷键已设为 " + result.display + "。", "good");
+            }, 12000);
+            return;
+        }
         var binding = shortcutRecorder.preview.binding;
         var taking = !!active || !!pttCurrent;
         sendRequest("shortcut_set", { binding: binding }, function (error, result) {
@@ -445,6 +669,32 @@
                 "录音快捷键已设为 " + result.display + "。", "good");
         }, 12000);
     }
+    function applyShortcutBinding(binding) {
+        binding = String(binding || "").trim();
+        if (!binding) {
+            showNotice("请先输入一个组合，例如 Ctrl+Shift+K。", "error");
+            return;
+        }
+        if (busy || active || pttCurrent) {
+            showNotice("正在录音或处理意见，结束当前操作后再修改快捷键。", "error");
+            return;
+        }
+        sendRequest("shortcut_set", { binding: binding }, function (error, result) {
+            if (error) {
+                var detail = result && result.code ? result.code + "：" + (result.message || error.message) : error.message;
+                showNotice("快捷键未保存：" + detail, "error");
+                return;
+            }
+            adoptShortcut(result);
+            if ($("ptt-manual")) { $("ptt-manual").value = ""; }
+            showNotice(result && result.pending ?
+                "已保存 " + result.display + "；正在录音，本次录音结束后生效。" :
+                "录音快捷键已设为 " + result.display + "。", "good");
+        }, 12000);
+    }
+    function saveManualShortcut() {
+        applyShortcutBinding($("ptt-manual") ? $("ptt-manual").value : "");
+    }
     function resetShortcut() {
         if (shortcutRecorder || busy) { return; }
         sendRequest("shortcut_reset", {}, function (error, result) {
@@ -455,7 +705,7 @@
     }
     function writePanelDiagnostics() {
         try {
-            var selectors = ["html", "body", "header", "main", "h1", "#project-label", "#start-recording", "#notice"];
+            var selectors = ["html", "body", "header", "main", "h1", "#project-label", "#start-recording", "#ptt-manual", "#ptt-record", "#ptt-save", "#ptt-cancel", "#device-select", "#notice"];
             var elements = selectors.map(function (selector) {
                 var element = document.querySelector(selector);
                 if (!element) { return { selector: selector, found: false }; }
@@ -464,6 +714,8 @@
                 return {
                     selector: selector,
                     found: true,
+                    x: Math.round(rect.x),
+                    y: Math.round(rect.y),
                     width: Math.round(rect.width),
                     height: Math.round(rect.height),
                     display: style.display,
@@ -477,6 +729,7 @@
             var info = {
                 at: new Date().toISOString(),
                 extension_version: "1.2.6",
+                build: "voice-rebind-20261023",
                 ready_state: document.readyState,
                 viewport: { width: window.innerWidth, height: window.innerHeight },
                 body_child_count: document.body ? document.body.children.length : -1,
@@ -790,14 +1043,41 @@
             if (projectPath) { refreshNotes(); }
         });
     }
+    function devicePreferencePath() { return join(ipcRoot, "device_preference.json"); }
+    function readDevicePreference() {
+        try {
+            var read = window.cep.fs.readFile(devicePreferencePath());
+            if (read && read.err === 0 && read.data) {
+                var value = JSON.parse(read.data);
+                if (value && typeof value.key === "string") { return value.key; }
+            }
+        } catch (e) { /* preference is optional */ }
+        return "";
+    }
+    function writeDevicePreference(key) {
+        if (!key) { return; }
+        try {
+            window.cep.fs.writeFile(devicePreferencePath(), JSON.stringify({ key: key, updated_at: new Date().toISOString() }));
+        } catch (e) { /* best effort */ }
+    }
     function renderDeviceOptions() {
         var select = $("device-select");
+        var previous = selectedDevice();
         select.innerHTML = "";
         var preferred = [];
         devices.forEach(function (device, i) {
             if (device.default || (device.hostapi === "Windows WASAPI" &&
                 !/loopback|oculus|virtual/i.test(device.name))) { preferred.push(i); }
         });
+        // The built-in microphone is a first-class input on macOS, not a hidden
+        // advanced option. Show it even when another device is the system default.
+        if (shortcutPlatform() === "darwin") {
+            devices.forEach(function (device, i) {
+                if (/built-?in\s+microphone/i.test(device.name) && preferred.indexOf(i) < 0) {
+                    preferred.push(i);
+                }
+            });
+        }
         var indexes = showAllDevices ? devices.map(function (_, i) { return i; }) : preferred;
         indexes.forEach(function (i) {
             var device = devices[i];
@@ -812,8 +1092,18 @@
             more.value = "more"; more.textContent = "显示全部设备（高级）…";
             select.appendChild(more);
         }
+        var wanted = readDevicePreference() || (previous && previous.key) || "";
+        var wantedIndex = devices.findIndex(function (device) { return device.key === wanted; });
         var defaultIndex = devices.findIndex(function (device) { return device.default; });
-        select.value = String(defaultIndex >= 0 ? defaultIndex : indexes[0]);
+        if (wantedIndex >= 0 && indexes.indexOf(wantedIndex) < 0) {
+            // A remembered non-default device must remain selectable.
+            var remembered = document.createElement("option");
+            remembered.value = String(wantedIndex);
+            remembered.textContent = "当前输入：" + devices[wantedIndex].name;
+            select.appendChild(remembered);
+        }
+        select.value = String(wantedIndex >= 0 ? wantedIndex :
+            (defaultIndex >= 0 ? defaultIndex : indexes[0]));
     }
     function selectedDevice() {
         var select = $("device-select");
@@ -822,10 +1112,29 @@
     function getSnapshot(callback) {
         hostCall("captureStableSnapshot", undefined, callback);
     }
+    function needsContextInitialization(projectPathValue, preview) {
+        // The panel can open before a sequence exists (a new project, or a
+        // project with no active sequence). A successful playhead reply after
+        // that must initialize the context, otherwise the panel stays on the
+        // "waiting for Premiere" state forever and never enables recording.
+        return !projectPathValue && !!preview && !!preview.project_path;
+    }
     function getPreview() {
         hostCall("getPlayheadPreview", undefined, function (error, value) {
             if (error) { $("playhead-label").textContent = "无法读取播放头"; return; }
-            if (projectPath && value.project_path &&
+            if (!projectPath) {
+                if (needsContextInitialization(projectPath, value) && !contextRefreshing &&
+                        Date.now() - lastContextAttempt > 1500) {
+                    lastContextAttempt = Date.now();
+                    contextRefreshing = true;
+                    initialContext();
+                } else if (value && value.sequence_name) {
+                    // Keep the labels honest until the full context is ready.
+                    $("sequence-label").textContent = value.sequence_name;
+                }
+                return;
+            }
+            if (value.project_path &&
                     value.project_path.toLowerCase() !== projectPath.toLowerCase()) {
                 if (active || pttCurrent || busy) {
                     showNotice("Premiere 工程已切换；当前录音结束后请重新读取工程。", "error");
@@ -841,6 +1150,12 @@
     function sessionFor(path) {
         if (!path) { return ""; }
         var key = "autovideoedit.review.session." + path.toLowerCase();
+        var override = readJson(join(ipcRoot, "session_override.json"));
+        if (override && typeof override.session_id === "string" &&
+                /^[0-9a-f]{32}$/i.test(override.session_id)) {
+            try { window.localStorage.setItem(key, override.session_id); } catch (e) { /* best effort */ }
+            return override.session_id;
+        }
         var value = window.localStorage.getItem(key);
         if (!value) { value = guid(); window.localStorage.setItem(key, value); }
         return value;
@@ -872,7 +1187,7 @@
         var queuedForSession = transcriptionQueue.some(function (item) { return item.sessionId === sessionId; });
         var canRecord = !busy && !recording && !!projectPath && !!selectedDevice() && workerIsOnline();
         $("start-recording").disabled = !canRecord;
-        $("record-controls").hidden = !recording && selectedMode() !== "range";
+        $("record-controls").hidden = false;
         document.querySelectorAll('input[name="mode"]').forEach(function (el) { el.disabled = recording || busy; });
         $("device-select").disabled = recording || busy || !devices.length;
         $("refresh-devices").disabled = recording || busy;
@@ -883,8 +1198,8 @@
         $("reselect-end").disabled = busy || !recording || !!(active && (active.locking || active.stopping));
         $("stop-recording").disabled = busy || !recording || !!(active && active.stopping);
         $("cancel-recording").disabled = busy || !recording || !!(active && active.stopping);
-        $("start-recording").textContent = selectedMode() === "range" ? "● 开始区间意见" : "● 开始录音";
-        $("start-recording").hidden = recording || selectedMode() !== "range";
+        $("start-recording").textContent = selectedMode() === "range" ? "● 开始区间意见" : "● 开始录音（点按）";
+        $("start-recording").hidden = recording;
         $("mode-hint").hidden = recording || selectedMode() !== "range";
         $("lock-end").hidden = !(recording && active.mode === "range" && active.rangeStatus === "awaiting_end");
         $("reselect-end").hidden = !(recording && active.mode === "range" && active.rangeStatus === "locked");
@@ -1079,6 +1394,13 @@
         return parentDir(path || projectPath);
     }
     function fileUrl(path) { return "file:///" + encodeURI(String(path).replace(/\\/g, "/")).replace(/#/g, "%23"); }
+    function noteLowSignal(note) {
+        if (note.status && note.status.audio_quality === "low_signal") { return true; }
+        var audio = note.audio || {};
+        var peak = Number(audio.peak);
+        var rms = Number(audio.rms);
+        return (isFinite(peak) && peak < 100) || (isFinite(rms) && rms < 8);
+    }
     function renderNotes(notes) {
         var list = $("notes-list"); list.innerHTML = "";
         if (!notes.length) { var empty = document.createElement("div"); empty.className = "empty"; empty.textContent = "还没有意见"; list.appendChild(empty); return; }
@@ -1091,9 +1413,14 @@
             var job = readJson(noteJobPath(note));
             var waiting = (transcriptionActive && transcriptionActive.key === key) ||
                 transcriptionQueue.some(function (item) { return item.key === key; });
-            var transcriptState = transcript.edited_text ? "已修订" : transcript.state === "transcribed" ?
+            var transcriptQuality = (transcript.quality || {}).status;
+            var transcriptState = transcript.edited_text ? "已修订" :
+                (noteLowSignal(note) ? "未检测到声音" :
+                transcriptQuality === "insufficient" ? "音频过短/无语音，需人工确认" :
+                transcriptQuality === "uncertain" ? "识别不确定，请核对" :
+                transcript.state === "transcribed" ?
                 (transcript.text ? "已转写" : "未识别到文字") :
-                ((job && job.status === "failed") || transcriptionFailed[key] ? "转写失败" : waiting ? "转写中" : "待自动转写");
+                ((job && job.status === "failed") || transcriptionFailed[key] ? "转写失败" : waiting ? "转写中" : "待自动转写"));
             var status = document.createElement("span"); status.className = "note-meta";
             status.textContent = note.status.recording + " · " + transcriptState + (note.status.editing === "cancelled" ? " · 已取消" : "");
             head.appendChild(title); head.appendChild(status); card.appendChild(head);
@@ -1102,10 +1429,32 @@
                 var warning = document.createElement("div"); warning.className = "note-meta warning";
                 warning.textContent = "时间线版本核验覆盖不全；用于剪辑前请人工回看确认。"; card.appendChild(warning);
             }
+            if (noteLowSignal(note)) {
+                if (note.status && note.status.audio_quality !== "low_signal") {
+                    note.status.audio_quality = "low_signal";
+                }
+                var audioWarning = document.createElement("div");
+                audioWarning.className = "note-meta warning";
+                audioWarning.textContent = (note.status && note.status.audio_warning) ||
+                    "没有检测到有效声音；请检查麦克风和输入设备，本条不会自动转写。";
+                card.appendChild(audioWarning);
+            }
+            if (transcriptQuality === "insufficient" || transcriptQuality === "uncertain") {
+                var qualityWarning = document.createElement("div");
+                qualityWarning.className = "note-meta warning";
+                qualityWarning.textContent = transcriptQuality === "insufficient" ?
+                    "这段音频太短或没有清晰语音，系统无法可靠识别。可以直接在下方输入你的原意并保存。" :
+                    "自动转写可能有误。请先回听，再按你的原意修改并保存。";
+                card.appendChild(qualityWarning);
+                var draftLabel = document.createElement("div");
+                draftLabel.className = "note-meta draft-label";
+                draftLabel.textContent = "录音转写草稿（可编辑）";
+                card.appendChild(draftLabel);
+            }
             var text = document.createElement("textarea");
             text.className = "note-transcript";
             text.rows = 3;
-            var savedText = transcript.edited_text || transcript.text || "";
+            var savedText = transcript.edited_text || transcript.text || transcript.raw_text || "";
             text.value = Object.prototype.hasOwnProperty.call(transcriptDrafts, key) ? transcriptDrafts[key] : savedText;
             text.placeholder = "听回原声后，可在这里补充或修订转写文字。";
             text.setAttribute("aria-label", "意见转写文字");
@@ -1169,6 +1518,7 @@
         notes.forEach(function (note) {
             var transcript = note.transcript || {};
             if (note.status.recording !== "saved" && note.status.recording !== "interrupted") { return; }
+            if (noteLowSignal(note)) { return; }
             if (transcript.edited_text || transcript.state === "transcribed") { return; }
             var key = transcriptionKey(note);
             var job = readJson(noteJobPath(note));
@@ -1320,13 +1670,25 @@
         $("ptt-save").addEventListener("click", saveShortcut);
         $("ptt-cancel").addEventListener("click", cancelShortcut);
         $("ptt-reset").addEventListener("click", resetShortcut);
+        $("ptt-manual-save").addEventListener("click", saveManualShortcut);
+        $("ptt-preset-normal").addEventListener("click", function () {
+            applyShortcutBinding("Control+Shift+K");
+        });
+        $("ptt-manual").addEventListener("keydown", function (event) {
+            if (event.key === "Enter") { event.preventDefault(); saveManualShortcut(); }
+        });
         $("lock-end").addEventListener("click", lockEnd);
         $("reselect-end").addEventListener("click", reselectEnd);
         $("stop-recording").addEventListener("click", stopRecording);
         $("cancel-recording").addEventListener("click", cancelRecording);
         $("refresh-devices").addEventListener("click", refreshDevices);
-        $("device-select").addEventListener("change", function () {
+        $("device-select").addEventListener("change", function (event) {
+            // Programmatic option rebuilds can emit a change in some CEP
+            // Chromium builds. Only a real user selection may persist.
+            if (!event || !event.isTrusted) { return; }
             if ($("device-select").value === "more") { showAllDevices = true; renderDeviceOptions(); }
+            var chosen = selectedDevice();
+            if (chosen) { writeDevicePreference(chosen.key); }
             try { writePttArm(); } catch (e) { showNotice(e.message, "error"); }
             refreshControls();
         });
@@ -1353,7 +1715,10 @@
     if (typeof module !== "undefined" && module.exports) {
         module.exports = {
             releasePreviewSnapshot: releasePreviewSnapshot,
-            isMac: isMac, sep: sep, join: join, parentDir: parentDir, noteDir: noteDir, noteJobPath: noteJobPath
+            isMac: isMac, sep: sep, join: join, parentDir: parentDir, noteDir: noteDir, noteJobPath: noteJobPath,
+            // Test seams for the start-up sequence race (panel opened before a
+            // sequence exists); they are inert unless a test calls them.
+            needsContextInitialization: needsContextInitialization, init: init, getPreview: getPreview
         };
     }
     if (typeof document !== "undefined") { document.addEventListener("DOMContentLoaded", init); }

@@ -25,6 +25,7 @@ from typing import Any
 from . import shortcut
 from .audio import MicrophoneRecorder
 from .backends import keymonitor
+from .shortcut_learning import ShortcutLearning
 from .storage import atomic_write_json, new_id, read_json, utc_now
 
 
@@ -73,6 +74,8 @@ class PushToTalk:
         self.take_binding: shortcut.Binding | None = None
         self.pending_binding: str | None = None
         self.shortcut_snapshot: dict[str, Any] = {}
+        self.learning: ShortcutLearning | None = None
+        self.learning_path = ipc_root / "shortcut_capture.json"
         self._reported_ready = False
         self._reported_unavailable = False
         #: Whether the effective binding is actually owned/applied by the
@@ -291,6 +294,90 @@ class PushToTalk:
                 except Exception:
                     pass
 
+    def start_learning(self, timeout: float = 30.0) -> dict[str, Any]:
+        """Start a bounded, helper-side shortcut capture (no DOM key events)."""
+        if self.recorder is not None or (self.current and self.current.get("state") in TAP_STATES):
+            raise RuntimeError("正在录音，不能同时录入快捷键")
+        if self.learning is not None:
+            return self.learning.snapshot()
+        state = self._load_shortcut()
+        binding = self._effective_binding(state, self.arm)
+        backend = self._ensure_backend(binding.canonical)
+        backend.set_armed(False)
+        self.learning = ShortcutLearning(new_id(), platform=self.platform, timeout=timeout)
+        backend.set_event_observer(self._on_learning_event)
+        self._write_learning()
+        return self.learning.snapshot()
+
+    def _on_learning_event(self, payload: dict[str, Any]) -> None:
+        if self.learning is None:
+            return
+        try:
+            self.learning.feed(payload)
+            self._write_learning()
+        except Exception as exc:
+            self.learning.error = f"{type(exc).__name__}: {exc}"
+            self.learning.state = "error"
+            self._write_learning()
+
+    def _write_learning(self) -> None:
+        if self.learning is None:
+            return
+        try:
+            atomic_write_json(self.learning_path, self.learning.snapshot())
+        except OSError:
+            pass
+
+    def learning_snapshot(self) -> dict[str, Any] | None:
+        if self.learning is not None:
+            return self.learning.snapshot()
+        try:
+            return read_json(self.learning_path) if self.learning_path.is_file() else None
+        except (OSError, ValueError, json.JSONDecodeError):
+            return None
+
+    def finish_learning(self, state: str = "saved") -> dict[str, Any] | None:
+        if self.learning is None:
+            return None
+        self.learning.state = state
+        self.learning.partial = ""
+        result = self.learning.snapshot()
+        try:
+            atomic_write_json(self.learning_path, result)
+        except OSError:
+            pass
+        backend = self.backend
+        if backend is not None:
+            setter = getattr(backend, "set_event_observer", None)
+            if callable(setter):
+                try:
+                    setter(None)
+                except Exception:
+                    pass
+        self.learning = None
+        return result
+
+    def cancel_learning(self) -> dict[str, Any] | None:
+        return self.finish_learning("cancelled")
+
+    def _poll_learning(self, panel_alive: bool) -> None:
+        learning = self.learning
+        if learning is None:
+            return
+        if not panel_alive:
+            self.finish_learning("cancelled")
+            return
+        if learning.snapshot()["state"] != "capturing":
+            return
+        if time.monotonic() > learning.started_monotonic + learning.timeout:
+            self.finish_learning("expired")
+            return
+        backend = self.backend
+        setter = getattr(backend, "set_event_observer", None)
+        if callable(setter):
+            setter(self._on_learning_event)
+        self._write_learning()
+
     def _diagnostic(self, payload: dict[str, Any]) -> None:
         try:
             atomic_write_json(self.ipc_root / "ptt_key_diagnostic.json", payload)
@@ -376,10 +463,27 @@ class PushToTalk:
         }
         return True
 
+    def _permission_state(self) -> tuple[str, str]:
+        """Report the real macOS input-monitoring state, never a hard-coded ok."""
+        health = self.backend_health()
+        value = health.get("input_monitoring")
+        if value is False:
+            return ("missing",
+                    "Input Monitoring 未授予：请在 系统设置 → 隐私与安全性 → 输入监控 中勾选"
+                    "运行本面板的宿主应用（即你当前使用的剪辑应用，以系统列表实际显示为准），"
+                    "然后完全退出并重开该应用；也可先用面板按钮录音。")
+        if value is None:
+            if health.get("backend") == "quartz-event-tap":
+                return ("unknown", "当前后端无法读取 Input Monitoring 状态。")
+            # Windows and test/legacy backends have no macOS TCC permission.
+            return ("ok", "")
+        return ("ok", "")
+
     def _report_registration(self, backend: Any, key: str, *, foreground: bool,
                              panel_alive: bool, fresh: bool, arm: dict[str, Any]) -> None:
         """Publish one diagnostic per registration-state transition."""
         mode = self.registration.get("mode")
+        permission, permission_detail = self._permission_state()
         if mode == "failed":
             if self._registration_reported == "failed":
                 return
@@ -389,7 +493,8 @@ class PushToTalk:
                 "at": utc_now(), "hotkey": key, "state": "registration_failed",
                 "reason": "hotkey_registration_failed",
                 "error": self.registration.get("error"),
-                "backend": getattr(backend, "backend", None), "permission": "ok",
+                "backend": getattr(backend, "backend", None), "permission": permission,
+                "permission_detail": permission_detail,
                 "backend_health": self.backend_health(),
                 "panel_alive": panel_alive, "arm_fresh": fresh,
                 "arm_enabled": bool(arm.get("enabled")),
@@ -405,7 +510,8 @@ class PushToTalk:
         self._diagnostic({
             "at": utc_now(), "hotkey": key, "state": label,
             "backend": getattr(backend, "backend", None),
-            "permission": "observe_only" if mode == "observe_only" else "ok",
+            "permission": "observe_only" if mode == "observe_only" else permission,
+            "permission_detail": "" if mode == "observe_only" else permission_detail,
             "backend_health": self.backend_health(),
             "panel_alive": panel_alive, "arm_fresh": fresh,
             "arm_enabled": bool(arm.get("enabled")),
@@ -415,6 +521,9 @@ class PushToTalk:
 
     # -- polling ---------------------------------------------------------
     def poll(self, panel_alive: bool, manual_recording: bool) -> None:
+        if self.learning is not None:
+            self._poll_learning(panel_alive)
+            return
         arm_path = self.ipc_root / "ptt_arm.json"
         try:
             arm = read_json(arm_path) if arm_path.is_file() else {}

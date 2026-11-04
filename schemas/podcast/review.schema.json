@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceidei.github.io/cuthere/schemas/podcast/review.schema.json",
+  "title": "Cut Here podcast review",
+  "type": "object",
+  "required": ["schema_version", "project_id", "status", "accepted", "technical", "semantic", "findings", "unresolved"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {"const": "podcast-review/1.2"},
+    "project_id": {"type": "string"},
+    "status": {"enum": ["blocked", "semantic_failed", "needs_agent", "technical_only_preview", "needs_review", "reviewed"]},
+    "accepted": {"type": "boolean"},
+    "technical": {"type": "object"},
+    "semantic": {"type": "object"},
+    "findings": {"type": "array"},
+    "unresolved": {"type": "array"}
+  }
+}

@@ -2,7 +2,7 @@ name: macOS candidate checks
 
 on:
   push:
-    branches: [main, feature/macos-english]
+    branches: [main, feature/macos-english, feature/podcast-release-20261101]
   pull_request:
 
 jobs:
@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
+      - name: Install FFmpeg for media tests
+        run: brew install ffmpeg
       - name: Install test dependencies
         id: test_deps
         run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
