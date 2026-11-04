@@ -6,6 +6,11 @@
   "generated_by": "scripts/update_manifests.py",
   "files": [
     {
+      "path": ".agents/skills/cuthere-podcast/SKILL.md",
+      "bytes": 7504,
+      "sha256": "867e73d545a51f8c22668270b8ff78a0867827c1f0965b0677c9109613f95458"
+    },
+    {
       "path": ".agents/skills/cuthere/SKILL.md",
       "bytes": 1894,
       "sha256": "59c3b397bf79516ffbd19ad24575867037d347ef51a53b7f8fa9f3bf8701cf00"
@@ -47,8 +52,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 674,
-      "sha256": "38aa5a6de7794cd3b3c29a714cbbe64992902c9e5b17c1989e61e0083a1f1bf5"
+      "bytes": 850,
+      "sha256": "b64ac80205c1f3201945d864eed6e8489ad742d288d3455bcbe57f96d4ebafee"
     },
     {
       "path": "CHANGELOG.md",
@@ -61,14 +66,19 @@
       "sha256": "3ff7bbd8d0c0fb946f6997ea55d946504f076e6c0a950de3b19047c31b4aeed5"
     },
     {
+      "path": "README.en.md",
+      "bytes": 5005,
+      "sha256": "cae390be239f91e472e2642aa0c8b9257b0f9fddb0e0b952eabe55ddc23b9cb4"
+    },
+    {
       "path": "README.md",
-      "bytes": 12960,
-      "sha256": "11379019a20cfd8c2fec27d894e7c0de06be0ad5b866e14df3c1094a82e3e011"
+      "bytes": 4364,
+      "sha256": "9d9e04e9bdbc9775b4824edb02af76dfae6822cd05e81cc3614f8adef80b36a9"
     },
     {
       "path": "README.zh-CN.md",
-      "bytes": 11466,
-      "sha256": "db8bbdb5c25ebd2df5204fa6b776995712d54477a5dfee1c44fac0695d454b52"
+      "bytes": 314,
+      "sha256": "b4a4c2fe0cd5ad46d51437843853b1c03d8a9312f5e258bcd3821220fedde026"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -87,8 +97,8 @@
     },
     {
       "path": "docs/AGENT_COMPATIBILITY.md",
-      "bytes": 3892,
-      "sha256": "576ca52f873ba50b546d1ee17e20a52a5568ee6ff7cef4bed4b87ce9ac1b1bd2"
+      "bytes": 2738,
+      "sha256": "d12c167a94e22517783bc244634083df8c545ea043785d3368dfe54bb91407ba"
     },
     {
       "path": "docs/AGENT_HANDOFF.md",
@@ -101,9 +111,19 @@
       "sha256": "2af65b4c40b26eb4d82979ef718b8c6cbd0a3493151e25f8463312ed40557fcc"
     },
     {
+      "path": "docs/CODEX.md",
+      "bytes": 4150,
+      "sha256": "1ec8deef061a049f94b7ef437d073971453cefa352058e4e4f6c95e857a31e20"
+    },
+    {
       "path": "docs/DEVELOPMENT.md",
       "bytes": 3984,
       "sha256": "6ed2c4b9d44b43c4962d5b8d7d26c5d2214278c5d00ae0f60baab80239c61342"
+    },
+    {
+      "path": "docs/HERMES.md",
+      "bytes": 4070,
+      "sha256": "e22c54cfd99a7c01eef7c9b3bd72175bb29c5c016605c43d15a6a220b603a7dc"
     },
     {
       "path": "docs/LICENSING_AND_PRIVACY.md",
@@ -127,13 +147,18 @@
     },
     {
       "path": "docs/WORKBUDDY.md",
-      "bytes": 35648,
-      "sha256": "8e70933973d3bdd668c3535b43182dead4993ba6ad7b73596330d4848ecfa83b"
+      "bytes": 4344,
+      "sha256": "f7c2eb3e40cb58832047c768d4dcafb700fe96eca1318c23169c033ab1a6d917"
+    },
+    {
+      "path": "docs/WORKBUDDY_REFERENCE.md",
+      "bytes": 34966,
+      "sha256": "b1508b6d52023c96bae4c6f730cd7b0cbcfa15f9cc7070512bc0ab0193518910"
     },
     {
       "path": "docs/en/AGENT_COMPATIBILITY.md",
-      "bytes": 5536,
-      "sha256": "a3766d0f5bdbf8b5737d4c1fcb285af458fcd16fc1ff522a782eca99dd6156d7"
+      "bytes": 3005,
+      "sha256": "226f6e10403ce27142c7250e6628499c86e672e78bd2ed01d09688c7b57cba9e"
     },
     {
       "path": "docs/en/AGENT_WORKFLOW.md",
@@ -177,8 +202,8 @@
     },
     {
       "path": "docs/podcast/INSTALL.md",
-      "bytes": 2304,
-      "sha256": "254cda70815598e26072e87b9c6d62a62483855c9427e482806dcd11b11d6dcb"
+      "bytes": 2358,
+      "sha256": "dd53ef40851255cdb189f3cd3836d92da520ec027dc25d0b6e7f065d4fe7413a"
     },
     {
       "path": "docs/podcast/LIMITS.md",
@@ -472,8 +497,8 @@
     },
     {
       "path": "scripts/build_release.py",
-      "bytes": 13090,
-      "sha256": "09fc380b3b8d1a255dc1ceb43887cd8bcd5166442386e93e3aff6922514d1834"
+      "bytes": 13235,
+      "sha256": "f1865d2e1ebaa0459bfaf15ce1ada9de021a0752bce727d2e8b490d513bc2645"
     },
     {
       "path": "scripts/cli.py",
@@ -722,8 +747,8 @@
     },
     {
       "path": "tests/platform/test_documentation.py",
-      "bytes": 12509,
-      "sha256": "fe1208988d419637c06eb4fd74bd38a7403643aef3ded8e427d8b84d9b36381f"
+      "bytes": 14869,
+      "sha256": "7327d9062b4b74843c705048ccbd7e1d7c7eebed8bb263692711e5a9245f8221"
     },
     {
       "path": "tests/platform/test_entry_points.py",

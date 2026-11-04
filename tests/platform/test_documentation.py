@@ -19,8 +19,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOSITORY_ROOT))
 
 DOCS = [
-    "README.md", "README.zh-CN.md", "AGENTS.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md",
+    "README.md", "README.en.md", "README.zh-CN.md", "AGENTS.md", "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md",
     "docs/DEVELOPMENT.md", "docs/MACOS.md", "docs/AGENT_HANDOFF.md",
+    "docs/AGENT_COMPATIBILITY.md", "docs/WORKBUDDY.md", "docs/WORKBUDDY_REFERENCE.md",
+    "docs/HERMES.md", "docs/CODEX.md",
+    ".agents/skills/cuthere-podcast/SKILL.md",
     "docs/en/DEVELOPMENT.md", "docs/en/AGENT_WORKFLOW.md", "docs/en/RELEASE_STATUS.md",
     "docs/en/AGENT_COMPATIBILITY.md", "docs/en/TROUBLESHOOTING.md",
     "docs/en/LICENSING_AND_PRIVACY.md",
@@ -88,9 +92,12 @@ class LinkTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     def test_documented_commands_point_at_real_files(self):
-        readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+        readme = (REPOSITORY_ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
         for command in (r".\install.ps1", r".\f8.ps1", "./install.sh", "unzip"):
             self.assertIn(command, readme, command)
+        for command in (r".\install.ps1", "./install.sh", "unzip"):
+            self.assertIn(command, chinese, command)
         troubleshooting = (REPOSITORY_ROOT / "docs/en/TROUBLESHOOTING.md").read_text(encoding="utf-8")
         for command in (r".\uninstall.ps1", "./uninstall.sh"):
             self.assertIn(command, troubleshooting, command)
@@ -107,7 +114,7 @@ class CommandTests(unittest.TestCase):
     def test_every_cli_command_named_in_the_agent_guide_exists(self):
         from scripts.cli import COMMANDS
 
-        for guide in ("docs/AGENT_HANDOFF.md", "docs/en/AGENT_WORKFLOW.md", "README.md"):
+        for guide in ("docs/AGENT_HANDOFF.md", "docs/en/AGENT_WORKFLOW.md", "README.en.md"):
             text = (REPOSITORY_ROOT / guide).read_text(encoding="utf-8")
             for name in re.findall(r"\bcuthere (handoff|edit|roundtrip|read-batch|decision-template|doctor|transcribe|select-sequence|bridge-status)\b", text):
                 self.assertIn(name, {*COMMANDS, "bridge-status"}, guide)
@@ -130,8 +137,8 @@ class CommandTests(unittest.TestCase):
 
 class PlatformStatusTests(unittest.TestCase):
     def test_english_and_chinese_readmes_agree_on_platform_status(self):
-        english = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
-        chinese = (REPOSITORY_ROOT / "README.zh-CN.md").read_text(encoding="utf-8")
+        english = (REPOSITORY_ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
         current = (REPOSITORY_ROOT / "VERSION").read_text(encoding="utf-8").strip()
         for text in (english, chinese):
             self.assertIn("1.0.1", text)
@@ -146,8 +153,16 @@ class PlatformStatusTests(unittest.TestCase):
         self.assertIn("has been exercised on real Mac hardware", english)
         self.assertIn("已在真实 Mac 硬件上验证", chinese)
 
+    def test_chinese_compatibility_entry_points_to_canonical_homepages(self):
+        chinese = (REPOSITORY_ROOT / "README.zh-CN.md").read_text(encoding="utf-8")
+        self.assertIn("README.md", chinese)
+        self.assertIn("README.en.md", chinese)
+        self.assertIn("docs/WORKBUDDY.md", chinese)
+        self.assertIn("docs/HERMES.md", chinese)
+        self.assertIn("docs/CODEX.md", chinese)
+
     def test_readme_does_not_overclaim(self):
-        english = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+        english = (REPOSITORY_ROOT / "README.en.md").read_text(encoding="utf-8")
         lowered = english.lower()
         for phrase in ("perfect transcription", "any timeline", "fully automatic visual editing",
                        "supports all frame rates", "works on every platform"):
@@ -158,7 +173,7 @@ class PlatformStatusTests(unittest.TestCase):
         self.assertIn("10 seconds", english)
 
     def test_readme_has_no_placeholder_badges_or_figures(self):
-        english = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+        english = (REPOSITORY_ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertNotIn("img.shields.io", english)
         self.assertNotIn("badge", english.lower())
         self.assertNotIn("TODO", english)
@@ -183,9 +198,9 @@ class PlatformStatusTests(unittest.TestCase):
 
     def test_development_pages_exist_and_are_linked(self):
         self.assertIn("docs/en/DEVELOPMENT.md",
-                      (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8"))
+                      (REPOSITORY_ROOT / "README.en.md").read_text(encoding="utf-8"))
         self.assertIn("docs/DEVELOPMENT.md",
-                      (REPOSITORY_ROOT / "README.zh-CN.md").read_text(encoding="utf-8"))
+                      (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8"))
         for relative in ("docs/DEVELOPMENT.md", "docs/en/DEVELOPMENT.md"):
             self.assertTrue((REPOSITORY_ROOT / relative).is_file(), relative)
 
@@ -200,7 +215,7 @@ class PlatformStatusTests(unittest.TestCase):
         self.assertIsNotNone(menu)
         self.assertEqual(menu.text, "Cuthere · 剪这儿")
         # Component versions are implementation details, not product-page facts.
-        for readme in ("README.md", "README.zh-CN.md"):
+        for readme in ("README.md", "README.en.md", "README.zh-CN.md"):
             text = (REPOSITORY_ROOT / readme).read_text(encoding="utf-8")
             self.assertNotIn("ExtensionBundleVersion", text)
             self.assertNotIn("1.4.0", text)
@@ -219,6 +234,39 @@ class PlatformStatusTests(unittest.TestCase):
         self.assertIn("1.0.0", translation)
         self.assertIn("not performed", translation.lower())
         self.assertIn("experimental", translation.lower())
+
+
+class SkillAndRoutingTests(unittest.TestCase):
+    def test_podcast_skill_frontmatter_and_required_routes(self):
+        skill = (REPOSITORY_ROOT / ".agents/skills/cuthere-podcast/SKILL.md")
+        self.assertTrue(skill.is_file())
+        text = skill.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("---\n"))
+        frontmatter = text.split("---", 2)[1]
+        fields = {}
+        for line in frontmatter.splitlines():
+            if ":" in line:
+                key, value = line.split(":", 1)
+                fields[key.strip()] = value.strip().strip('"')
+        self.assertEqual(fields.get("name"), "cuthere-podcast")
+        self.assertTrue(fields.get("description"))
+        self.assertNotIn("model:", frontmatter.lower())
+        self.assertNotIn("provider:", frontmatter.lower())
+        for route in ("docs/podcast/INSTALL.md", "docs/podcast/QUICKSTART.md",
+                      "docs/podcast/CONFIG.md", "docs/podcast/AGENT_CONFIG.md",
+                      "docs/RELEASE_STATUS.md"):
+            self.assertIn(route, text)
+        for private in ("F:\\work\\", "C:\\Users\\", "/Users/"):
+            self.assertNotIn(private, text)
+
+    def test_release_allowlist_includes_new_public_docs_and_skill(self):
+        from scripts import build_release
+
+        expected = {
+            "README.en.md", "docs/WORKBUDDY_REFERENCE.md", "docs/HERMES.md",
+            "docs/CODEX.md", ".agents/skills/cuthere-podcast/SKILL.md",
+        }
+        self.assertEqual(expected - set(build_release.COMMON_FILES), set())
 
 
 class DistributionLinkTests(unittest.TestCase):
