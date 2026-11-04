@@ -12,6 +12,6 @@ Missing chunks, stale IDs and invalid actions are rejected. Imported model revie
 
 ## Configured command
 
-The pipeline also supports `review.agent.kind: command` with an explicit argument list. That program reads the review JSON from stdin and writes JSON on stdout. Its contract is defined by `podcast_pipeline/review.py`; this is a different envelope from the chunked response protocol above. A failed, malformed or absent agent is reported, rather than counted as a semantic pass.
+The pipeline also supports `review.agent.kind: command` with an explicit argument list. That program reads UTF-8 review JSON from stdin and writes UTF-8 JSON on stdout. The pipeline uses explicit UTF-8 byte transport; Python child agents receive UTF-8 standard streams without changing the system locale. Invalid UTF-8 output is reported as malformed. Its contract is defined by `podcast_pipeline/review.py`; this is a different envelope from the chunked response protocol above. A failed, malformed or absent agent is reported, rather than counted as a semantic pass.
 
 Audio transcription is local. An agent command may use a remote model for text if the user has configured it; its data handling follows that provider. Keep credentials in the agent's own configuration, outside the podcast project and release files.

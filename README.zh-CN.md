@@ -4,7 +4,7 @@
 
 按住录音快捷键说话，松开后自动保存录音、转写和时间线位置。提完一批意见，交给本地 Codex 等智能体，结合工程与音视频内容生成新的剪辑版本。
 
-当前版本：**1.1.0-alpha.7（实验性候选）**，Windows **1.0.1** 仍为稳定版。录音与位置保存已在真实 Mac 硬件上验证：Intel、macOS 13.7.8、Premiere Pro 2024 24.3，包含实体按键和麦克风。当前候选还通过了真实 Mac 面板的自动修订保存，以及明确一秒删改、Premiere 读回与回退检查。转写存在误识别，使用时需回听并修订。Apple silicon / macOS 14 及以上的既有证据是历史自动化 CI，没有宣称完成实体录音或 Premiere 验收。[Windows 稳定版](https://github.com/ceidei/cuthere/releases/latest) · [播客预览版 · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7) · [测试与兼容范围](docs/RELEASE_STATUS.md) · [English README](README.md)
+当前版本：**1.1.0-alpha.8（实验性候选）**，Windows **1.0.1** 仍为稳定版。录音与位置保存已在真实 Mac 硬件上验证：Intel、macOS 13.7.8、Premiere Pro 2024 24.3，包含实体按键和麦克风。当前候选还通过了真实 Mac 面板的自动修订保存，以及明确一秒删改、Premiere 读回与回退检查。转写存在误识别，使用时需回听并修订。Apple silicon / macOS 14 及以上的既有证据是历史自动化 CI，没有宣称完成实体录音或 Premiere 验收。[Windows 稳定版](https://github.com/ceidei/cuthere/releases/latest) · [播客预览版 · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8) · [测试与兼容范围](docs/RELEASE_STATUS.md) · [English README](README.md)
 
 ## 功能
 
@@ -34,7 +34,7 @@
 
 ### 交给本地智能体安装
 
-使用播客粗剪和文字剪辑稿审阅，请下载 [1.1.0-alpha.7 实验版](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7)中对应系统的源码安装包。解压后，把文件夹交给能够读取本机文件、运行命令的智能体，发送：
+使用播客粗剪和文字剪辑稿审阅，请下载 [1.1.0-alpha.8 实验版](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8)中对应系统的源码安装包。解压后，把文件夹交给能够读取本机文件、运行命令的智能体，发送：
 
 > 请阅读 README.md，帮我安装 Cuthere，准备转写模型，并检查录音、转写和 Premiere 连接。使用独立测试工程验证，保留现有工程和插件备份。
 
@@ -60,8 +60,8 @@
 候选源码包解压后，在包含 `install.sh` 的目录运行：
 
 ```bash
-unzip cuthere-1.1.0-alpha.7-macos-source.zip -d cuthere-1.1.0-alpha.7-macos-source
-cd cuthere-1.1.0-alpha.7-macos-source
+unzip cuthere-1.1.0-alpha.8-macos-source.zip -d cuthere-1.1.0-alpha.8-macos-source
+cd cuthere-1.1.0-alpha.8-macos-source
 
 ./install.sh --check-only   # 检查 Python 3.11、FFmpeg、CEP 目录、磁盘与主机范围
 ./install.sh                # 默认：只打印计划，不写盘

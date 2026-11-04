@@ -1,6 +1,6 @@
 {
   "product": "Cuthere",
-  "version": "1.1.0-alpha.7",
+  "version": "1.1.0-alpha.8",
   "scope": "public cross-platform source tree; per-archive hashes are in the .manifest.json next to each release ZIP",
   "hashing": "text is detected from the content (UTF-8 without NUL bytes) and hashed with LF line endings, so the record does not depend on the checkout's core.autocrlf setting or on the file suffix; the archive manifest hashes exact ZIP bytes",
   "generated_by": "scripts/update_manifests.py",
@@ -52,8 +52,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 10174,
-      "sha256": "6582b544eab137ab2262d62c7ec3a63eaaa4d6bdd5c11f17172c8b6d2af2e495"
+      "bytes": 10283,
+      "sha256": "be63fd8c46f76614b24665031f67bc9d646e8236206fb6be2c67067a8230d0c9"
     },
     {
       "path": "LICENSE",
@@ -63,12 +63,12 @@
     {
       "path": "README.md",
       "bytes": 11562,
-      "sha256": "40a22e4aea502be3a49969750fe885edc61f4d8957017b1d9fae8d2546ba8840"
+      "sha256": "36825c0d37d4557225b38d3a117d4537fd9be2adb99ce4d9c876679951f84937"
     },
     {
       "path": "README.zh-CN.md",
       "bytes": 10175,
-      "sha256": "9779b7b365f74d41b210b78ce0bcee7daf522d6d272d90b7bcd8e0ec668a6af5"
+      "sha256": "834b71af237bd1b995245f5806fcdc46b81dcbfb32e25cf49ccc3b556dbf6778"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -77,13 +77,13 @@
     },
     {
       "path": "VALIDATION.json",
-      "bytes": 14430,
-      "sha256": "6c2b9c41793e0bc88779dfc779a8aff93c6e234b7711c489002ab3dbec93ada0"
+      "bytes": 14605,
+      "sha256": "06eec4978f69b2aa0d4bcf2336dbf88f7ca2a7b08abc966cb60b68359621ab8c"
     },
     {
       "path": "VERSION",
       "bytes": 14,
-      "sha256": "9e8782311250e766feec7c3639525ec61ea750941954360794edfd403a3c6d7c"
+      "sha256": "34e81bd1a647e18e051a42bf6113cc66d0afc5353ec4c821c664d18cb5956a45"
     },
     {
       "path": "docs/AGENT_COMPATIBILITY.md",
@@ -113,12 +113,12 @@
     {
       "path": "docs/MACOS.md",
       "bytes": 35242,
-      "sha256": "4c63b88530aac4acfa169541179c7644b569ca2c7a379ddc18b2dddc9a901640"
+      "sha256": "c78b0d2fcffdc8173023e3b2541fe46c9b78c498f7f2ac938e0aab0cab1c301e"
     },
     {
       "path": "docs/RELEASE_STATUS.md",
       "bytes": 3083,
-      "sha256": "eafb7288e55b19121d8fae1757bcd38c3a942daa47f9cf727b265566e56a8e36"
+      "sha256": "1f1ecbb358fc73c001866ef7d3e5e5fd4d988f6e4dc6c16901ee51402d2f1c34"
     },
     {
       "path": "docs/TROUBLESHOOTING.md",
@@ -148,7 +148,7 @@
     {
       "path": "docs/en/RELEASE_STATUS.md",
       "bytes": 3569,
-      "sha256": "d08074a981a2f224e879fe7b64ecc51b9cc3223975922b84ee5a53798488e81c"
+      "sha256": "5ba684c542f461ae89ea58f12f5d3a9ce838b3da9c1df69773661fae6bac04c8"
     },
     {
       "path": "docs/en/TROUBLESHOOTING.md",
@@ -157,8 +157,8 @@
     },
     {
       "path": "docs/podcast/AGENT_CONFIG.md",
-      "bytes": 2027,
-      "sha256": "da3412fcdb4901de764019aa8f52086ba104bac6e89bb0714421811b20395645"
+      "bytes": 2218,
+      "sha256": "24f76a54e3fb4c591f1757ddbc61b24e6f6bf211e3750ae43242e246437957f3"
     },
     {
       "path": "docs/podcast/CONFIG.md",
@@ -173,7 +173,7 @@
     {
       "path": "docs/podcast/INSTALL.md",
       "bytes": 2182,
-      "sha256": "8c8feb21c2a938538d8dcadaf696dfa6c5e2f72b1b9ebce3ca5c48ab957a864e"
+      "sha256": "f605ccde9cb6dac14799a647c0733154e1b04e4d7d5198bc390348dd5d0d960c"
     },
     {
       "path": "docs/podcast/LIMITS.md",
@@ -317,8 +317,8 @@
     },
     {
       "path": "podcast_pipeline/review.py",
-      "bytes": 13552,
-      "sha256": "37df9bb4d4ccc98de874232742362b6b3ed070c4192e3d4753f15468f50b2ac1"
+      "bytes": 14119,
+      "sha256": "96840e6e263808939ed0f34d06a10e84054ff93a174ca6f52b0a4b7350a26f99"
     },
     {
       "path": "podcast_pipeline/review_protocol.py",
@@ -854,6 +854,11 @@
       "path": "tests/podcast/test_r3c_range.py",
       "bytes": 2746,
       "sha256": "c3cc1d073987b855e3b021cb7c8aa3f3ea5bcef7ec74a866bb0e73ca9e0ae61d"
+    },
+    {
+      "path": "tests/podcast/test_review_agent_encoding.py",
+      "bytes": 7436,
+      "sha256": "1bdf6f2b1876addae1d9c95babae76b0d51f59e8e0a08a5adb4d2cd13e1d7240"
     },
     {
       "path": "tests/premiere_lifecycle.cjs",

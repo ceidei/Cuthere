@@ -1,6 +1,6 @@
 # Tests and compatibility
 
-Current candidate: **1.1.0-alpha.7 (experimental)**. Stable release: **1.0.1 (Windows)**. Record reviewed: **2026-11-04**.
+Current candidate: **1.1.0-alpha.8 (experimental)**. Stable release: **1.0.1 (Windows)**. Record reviewed: **2026-11-04**.
 
 ## Current evidence
 
@@ -8,7 +8,7 @@ Current candidate: **1.1.0-alpha.7 (experimental)**. Stable release: **1.0.1 (Wi
 |---|---|---|
 | Intel Mac | macOS 13.7.8, Premiere Pro 2024 24.3; physical recording key, nonzero microphone capture, save and positioning; a copied take exercised actual-CEP automated correction/save, target binding, one-second edit, readback and rollback | Physical capture and automated panel actions are separate scopes; transcription accuracy and all Mac hardware are not guaranteed |
 | Windows Premiere | Premiere Pro 25.6.4; new working sequence import/readback and synthetic bounded edits; 48 kHz/24-bit media and rendered tail checks | Fresh physical capture with every change of the current candidate is not claimed |
-| Local automated checks | Recorded source regression: 426 Python tests, 54 subtests, 31 Node tests and lifecycle contract; Windows isolated install/restore transactions | Platform archives have file manifests and SHA-256; isolated installation checks do not establish microphone acceptance on every machine |
+| Local automated checks | Recorded source regression: 430 Python tests, 56 subtests, 31 Node tests and lifecycle contract; Windows isolated install/restore transactions | Platform archives have file manifests and SHA-256; isolated installation checks do not establish microphone acceptance on every machine |
 | Apple silicon | Historical arm64 CI on an earlier release tree | Physical microphone/key/Premiere acceptance is not performed; automated results are attached to each release commit |
 
 A saved recording, a correct transcript, a structural readback and editorial approval are distinct results. The real Mac take contained recognition errors and is not evidence of accurate transcription. Uncertain drafts need review/correction.

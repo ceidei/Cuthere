@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -136,19 +137,28 @@ def semantic_agent(config: dict[str, Any], payload: dict[str, Any]) -> dict[str,
     timeout = float(agent.get("timeout_seconds", 120))
     if not 1 <= timeout <= 600:
         raise ConfigError("review.agent.timeout_seconds must be between 1 and 600")
+    # Command agents exchange UTF-8 JSON on stdin/stdout, independent of locale.
+    # Binary pipes keep decoding under our control; this child-only setting also
+    # gives Python agents UTF-8 standard streams without changing other commands.
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
     try:
-        proc = subprocess.run(command, input=json.dumps(payload, ensure_ascii=False),
-                              capture_output=True, text=True, check=False, timeout=timeout)
+        proc = subprocess.run(command, input=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                              capture_output=True, check=False, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return {"status": "timeout", "message": f"agent exceeded {timeout:g}s",
                 "findings": [], "summary": ""}
     except OSError as exc:
         return {"status": "failed", "message": str(exc), "findings": [], "summary": ""}
     if proc.returncode != 0:
-        return {"status": "failed", "message": proc.stderr.strip()[:500],
+        return {"status": "failed", "message": proc.stderr.decode("utf-8", errors="replace").strip()[:500],
                 "findings": [], "summary": ""}
     try:
-        result = json.loads(proc.stdout)
+        output = proc.stdout.decode("utf-8")
+    except UnicodeDecodeError:
+        return {"status": "malformed", "message": "agent output is not valid UTF-8",
+                "findings": [], "summary": ""}
+    try:
+        result = json.loads(output)
     except json.JSONDecodeError:
         return {"status": "malformed", "message": "agent output is not JSON",
                 "findings": [], "summary": ""}

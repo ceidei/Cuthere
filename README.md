@@ -4,8 +4,8 @@
 
 Hold the recording shortcut while you watch the cut and speak. Cuthere keeps the recording, the transcript and the exact timeline position together, then hands the batch to a local coding agent that plans the change, builds a new sequence and reads the result back from Premiere.
 
-Current version: **1.1.0-alpha.7 (experimental)**. Windows **1.0.1** remains the stable release. Capture has been exercised on real Mac hardware: Intel, macOS 13.7.8, Premiere Pro 2024 24.3, with a physical key and microphone. The current candidate also has automated checks of the actual Mac panel correction/save, an explicit one-second edit, Premiere readback and rollback. Recognition errors require listening and text correction. Apple silicon / macOS 14+ has historical automated CI coverage; no physical Apple-silicon microphone or Premiere acceptance is claimed. See the test record for exact scopes.
-[Windows stable](https://github.com/ceidei/cuthere/releases/latest) · [Podcast preview · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7) · [Tests and compatibility](docs/en/RELEASE_STATUS.md) · [中文说明](README.zh-CN.md)
+Current version: **1.1.0-alpha.8 (experimental)**. Windows **1.0.1** remains the stable release. Capture has been exercised on real Mac hardware: Intel, macOS 13.7.8, Premiere Pro 2024 24.3, with a physical key and microphone. The current candidate also has automated checks of the actual Mac panel correction/save, an explicit one-second edit, Premiere readback and rollback. Recognition errors require listening and text correction. Apple silicon / macOS 14+ has historical automated CI coverage; no physical Apple-silicon microphone or Premiere acceptance is claimed. See the test record for exact scopes.
+[Windows stable](https://github.com/ceidei/cuthere/releases/latest) · [Podcast preview · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8) · [Tests and compatibility](docs/en/RELEASE_STATUS.md) · [中文说明](README.zh-CN.md)
 
 ## Features
 
@@ -35,7 +35,7 @@ Notes can concern sound, picture or the relationship between them. What can actu
 
 ### Install with an agent
 
-For podcast rough cuts and text-draft review, download the platform source ZIP from the [1.1.0-alpha.7 experimental release](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.7). Unzip it, give the folder to a local agent and send:
+For podcast rough cuts and text-draft review, download the platform source ZIP from the [1.1.0-alpha.8 experimental release](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8). Unzip it, give the folder to a local agent and send:
 
 > Read README.md, install Cuthere for me, prepare the transcription model, and check recording, transcription and the Premiere connection. Use a separate test project and keep backups of the existing project and extensions.
 
@@ -63,8 +63,8 @@ The installer uses a per-user Python environment and backs up any previous insta
 The candidate source package unpacks to a folder containing `install.sh`:
 
 ```bash
-unzip cuthere-1.1.0-alpha.7-macos-source.zip -d cuthere-1.1.0-alpha.7-macos-source
-cd cuthere-1.1.0-alpha.7-macos-source
+unzip cuthere-1.1.0-alpha.8-macos-source.zip -d cuthere-1.1.0-alpha.8-macos-source
+cd cuthere-1.1.0-alpha.8-macos-source
 
 ./install.sh --check-only   # Python 3.11, FFmpeg, CEP folder, disk, host scope
 ./install.sh                # DEFAULT: prints the plan, writes nothing

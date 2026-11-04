@@ -1,6 +1,6 @@
 # Cuthere on macOS
 
-> **Status: experimental (1.1.0-alpha.7).** Physical key/microphone capture and saved timeline positioning have been exercised on one Intel iMac (macOS 13.7.8, Premiere Pro 2024 24.3). The current candidate has automated actual-CEP correction/save and explicit one-second edit/readback/rollback evidence on that Intel setup. The physical take has recognition errors; listen and correct before editing. Apple silicon has historical automated CI coverage only; no physical Apple-silicon microphone/Premiere acceptance is claimed. See [tests and compatibility](en/RELEASE_STATUS.md).
+> **Status: experimental (1.1.0-alpha.8).** Physical key/microphone capture and saved timeline positioning have been exercised on one Intel iMac (macOS 13.7.8, Premiere Pro 2024 24.3). The current candidate has automated actual-CEP correction/save and explicit one-second edit/readback/rollback evidence on that Intel setup. The physical take has recognition errors; listen and correct before editing. Apple silicon has historical automated CI coverage only; no physical Apple-silicon microphone/Premiere acceptance is claimed. See [tests and compatibility](en/RELEASE_STATUS.md).
 
 ## Host scope: Apple silicon macOS 14+, or Intel macOS 13+ (conditional)
 
@@ -50,8 +50,8 @@ Everything that is not a Windows API is shared code:
 Unzip the candidate package into a normal folder (the archive root is the project root):
 
 ```bash
-unzip cuthere-1.1.0-alpha.7-macos-source.zip -d cuthere-1.1.0-alpha.7-macos-source
-cd cuthere-1.1.0-alpha.7-macos-source
+unzip cuthere-1.1.0-alpha.8-macos-source.zip -d cuthere-1.1.0-alpha.8-macos-source
+cd cuthere-1.1.0-alpha.8-macos-source
 ```
 
 Check the environment and the plan first:
