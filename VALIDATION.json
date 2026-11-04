@@ -1,13 +1,13 @@
 {
   "product": "Cuthere",
-  "version": "1.1.0-alpha.7",
-  "test_date": "2026-11-03",
+  "version": "1.1.0-alpha.9",
+  "test_date": "2026-11-05",
   "environment": {
     "os": "Windows 11 Pro",
     "build": "22621",
     "premiere": "25.6.4",
     "python": "3.11",
-    "agent": "local Codex desktop",
+    "agent": "local Codex desktop (historical 1.0 record); alpha.9 WorkBuddy 5.9.3 / GLM-5.3-Flash sample",
     "transcription_model": "faster-whisper medium"
   },
   "workflow_tested_version": "1.0.0",
@@ -71,15 +71,6 @@
       "checkpoint_unchanged": true,
       "new_version_preserved": true
     }
-  },
-  "automated_checks": {
-    "python_tests_passed": 298,
-    "python_tests_skipped": 1,
-    "python_subtests_passed": 54,
-    "node_tests_passed": 25,
-    "bridge_host_contract": "PASS",
-    "powershell_filesystem_cases_passed": 6,
-    "powershell_syntax": "PASS"
   },
   "ui_tested_version": "1.0.1",
   "ui_checks": {
@@ -246,10 +237,13 @@
     "Physical microphone and Premiere acceptance on Apple silicon",
     "Complete end-to-end acceptance for every agent product",
     "Empty-model-cache first installation followed by the entire current workflow",
-    "Multicam, complex effects, nesting, retiming and unsupported frame rates"
+    "Multicam, complex effects, nesting, retiming and unsupported frame rates",
+    "Full-episode podcast run with the alpha.9 candidate",
+    "Clean installation of the current public panel on the validated Windows machine",
+    "WorkBuddy Mac or latest Mac hardware retest for alpha.9"
   ],
   "workflow_record_scope": "Historical Windows 1.0.0 acceptance; interface checks for 1.0.1 are separate.",
-  "podcast_candidate": {
+  "podcast_candidate_alpha_8": {
     "version": "1.1.0-alpha.8",
     "status": "experimental_verified_in_reported_scopes",
     "record_date": "2026-11-04",
@@ -285,5 +279,104 @@
     "candidate_specific_ci": "GitHub Actions checks associated with the release commit; see repository Actions",
     "final_package_acceptance": "Source archives carry exact file manifests and SHA-256; isolated installation checks are recorded separately from hardware acceptance",
     "editorial_listening_approval": "separate_from_software_verification"
+  },
+  "automated_checks_alpha_6": {
+    "python_tests_passed": 298,
+    "python_tests_skipped": 1,
+    "python_subtests_passed": 54,
+    "node_tests_passed": 25,
+    "bridge_host_contract": "PASS",
+    "powershell_filesystem_cases_passed": 6,
+    "powershell_syntax": "PASS"
+  },
+  "automated_checks": {
+    "python_tests_passed": 459,
+    "python_subtests_passed": 67,
+    "node_tests_passed": 31,
+    "bridge_host_contract": "PASS",
+    "source_manifest": "PASS",
+    "windows_actual_pip_entry": "PASS",
+    "scope": "Full local Windows Python and Node regression; separate from the recorded Premiere sample",
+    "record_date": "2026-11-05"
+  },
+  "podcast_candidate": {
+    "version": "1.1.0-alpha.9",
+    "status": "experimental_technical_chain_verified_subjective_pending",
+    "record_date": "2026-11-04",
+    "platform": "Windows 11 Pro; Premiere Pro 25.6.4; Python 3.11",
+    "sample": {
+      "duration_seconds": 180,
+      "fps": 25,
+      "logical_cameras": 1,
+      "microphones": "independent A/B",
+      "audio": "48 kHz/24-bit delivery",
+      "asr_homophone_errors_present": true
+    },
+    "workbuddy": {
+      "version": "5.9.3",
+      "model": "GLM-5.3-Flash",
+      "isolated_python": "3.11",
+      "pinned_dependencies": 27
+    },
+    "edit": {
+      "note": "real F8 note at 5–6 seconds, linked A/V range removal",
+      "parent_frames": 4224,
+      "child_frames": 4199,
+      "child_duration_seconds": 167.96,
+      "tracks": "1 video + 2 audio",
+      "clips": 24,
+      "mechanism_test": true,
+      "editorial_advice": false
+    },
+    "review": {
+      "records": 191,
+      "findings": 18,
+      "model_findings": 14,
+      "technical_findings": 4,
+      "accepted": false,
+      "note": "Technical import retains blockers; semantic/content acceptance remains with the user."
+    },
+    "premiere": {
+      "version": "25.6.4",
+      "import_readback": "per-frame verification",
+      "pcm": "two actual 24-bit streams compared with the retained parent",
+      "parent_sequence_preserved": true
+    },
+    "rollback": {
+      "status": "ROLLED_BACK_VERIFIED",
+      "all_sequences_restored": true,
+      "checkpoint_unchanged": true,
+      "new_version_preserved": true
+    },
+    "panel": {
+      "tested": "existing installed panel",
+      "clean_public_panel_install": "NOT_PERFORMED"
+    },
+    "install": {
+      "clean_isolated_cli": "27 pinned dependencies in a new Python 3.11 environment",
+      "panel_fresh_install": "NOT_PERFORMED"
+    },
+    "tests": {
+      "python": 125,
+      "subtests": 13,
+      "source_manifest": "PASS",
+      "windows_actual_pip_entry": "PASS",
+      "scope": "targeted podcast plus Windows requirements entry and CI regression"
+    },
+    "boundaries": [
+      "Not a full podcast episode or all hardware",
+      "Not WorkBuddy Mac or a latest Mac hardware retest",
+      "No clean installation of the current public panel",
+      "ASR accuracy and subjective listening/content acceptance not claimed",
+      "The 5–6 second mid-speech cut is a mechanism test, not editing advice"
+    ]
+  },
+  "targeted_podcast_checks_alpha_9": {
+    "python_tests_passed": 125,
+    "python_subtests_passed": 13,
+    "source_manifest": "PASS",
+    "windows_actual_pip_entry": "PASS",
+    "note": "Independent alpha.9 regression: 125 Python tests and 13 subtests; source manifest PASS.",
+    "scope": "podcast tests plus Windows requirements entry and CI checks"
   }
 }

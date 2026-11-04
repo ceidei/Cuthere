@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import ConfigError
+from .review import technical_checks
 from .state import sha256_file
 
 
@@ -31,9 +32,15 @@ def publish(xml: str | Path, sequence_name: str, expected_project: str | Path,
     edl_path = xml.parent / "edl.json"
     transcript_path = xml.parent / "transcript.json"
     sidecar_path = xml.parent / "xml-build.json"
-    if not edl_path.is_file() or not sidecar_path.is_file():
-        raise ConfigError("publish requires edl.json and xml-build.json next to the XML")
+    if not edl_path.is_file() or not transcript_path.is_file() or not sidecar_path.is_file():
+        raise ConfigError("publish requires edl.json, transcript.json and xml-build.json next to the XML")
     edl = json.loads(edl_path.read_text(encoding="utf-8"))
+    transcript = json.loads(transcript_path.read_text(encoding="utf-8"))
+    technical = technical_checks(edl, transcript)
+    blockers = [f for f in technical["findings"] if f.get("severity") == "blocker"]
+    if blockers:
+        raise ConfigError("publish blocked: current technical review has a blocker: "
+                          f"{blockers[0].get('id')} {blockers[0].get('problem')}")
     sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
     bindings = review.get("bindings")
     if not isinstance(bindings, dict):

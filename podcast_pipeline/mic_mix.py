@@ -7,7 +7,10 @@ Canonical model:
 - source_anchor, master_anchor, part boundaries and canonical rollover choice
   are honored;
 - native source audio is used for delivery (48 kHz, 24-bit by default); 16 kHz
-  inventory audio remains analysis-only.
+  inventory audio remains analysis-only. Classic PCM uses wave's fast path;
+  valid WAVE_FORMAT_EXTENSIBLE PCM (common for FFmpeg 24-bit output) is read
+  through a small RIFF header parser because Python 3.11's wave module rejects
+  that container.
 
 The legacy default (16-bit) exists only for the unchanged synthetic audit
 compatibility path; the pipeline explicitly requests 48 kHz/24-bit.
@@ -16,6 +19,7 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 from difflib import SequenceMatcher
 import math
 import subprocess
@@ -35,6 +39,12 @@ RELEASE_SECONDS = 0.20
 SPILL_GAIN = 0.08
 AMBIENT_GAIN = 0.15
 
+# Python 3.11's wave module rejects WAVE_FORMAT_EXTENSIBLE (0xFFFE), although
+# FFmpeg emits it for ordinary 24-bit PCM WAVs. Read the small RIFF header
+# ourselves for that valid PCM container; classic PCM stays on wave's fast path.
+_WAVE_FORMAT_EXTENSIBLE = 0xFFFE
+_PCM_SUBFORMAT_GUID = bytes.fromhex("0100000000001000800000aa00389b71")
+
 
 def _decode_wav_bytes(raw: bytes, width: int, channels: int) -> np.ndarray:
     if width == 2:
@@ -53,19 +63,86 @@ def _decode_wav_bytes(raw: bytes, width: int, channels: int) -> np.ndarray:
     return data
 
 
+def _extensible_wav_info(path: Path) -> dict[str, int]:
+    """Validate and read the native format of a PCM WAVE_FORMAT_EXTENSIBLE file.
+
+    Python 3.11's wave module rejects format tag 0xFFFE. FFmpeg commonly writes
+    that valid tag for 24-bit PCM, so parse the RIFF chunks without loading the
+    audio payload. Only PCM subformat is accepted here; other extensible
+    subformats remain unsupported rather than being silently mis-decoded.
+    """
+    with path.open("rb") as stream:
+        header = stream.read(12)
+        if len(header) != 12 or header[:4] != b"RIFF" or header[8:12] != b"WAVE":
+            raise ConfigError(f"not a RIFF/WAVE file: {path}")
+        fmt: bytes | None = None
+        data_offset: int | None = None
+        data_size: int | None = None
+        while True:
+            chunk = stream.read(8)
+            if len(chunk) < 8:
+                break
+            chunk_id = chunk[:4]
+            size = struct.unpack("<I", chunk[4:])[0]
+            if chunk_id == b"fmt ":
+                fmt = stream.read(size)
+                if len(fmt) != size:
+                    raise ConfigError(f"truncated WAV fmt chunk: {path}")
+                if size % 2:
+                    stream.seek(1, 1)
+            elif chunk_id == b"data":
+                data_offset = stream.tell()
+                data_size = size
+                break
+            else:
+                stream.seek(size + (size % 2), 1)
+    if fmt is None or data_offset is None or data_size is None:
+        raise ConfigError(f"WAV has no fmt/data chunk: {path}")
+    if len(fmt) < 40 or struct.unpack_from("<H", fmt, 0)[0] != _WAVE_FORMAT_EXTENSIBLE:
+        raise ConfigError(f"not an extensible PCM WAV: {path}")
+    channels, rate, _byte_rate, block_align, bits = struct.unpack_from("<HIIHH", fmt, 2)
+    if len(fmt) < 40 or struct.unpack_from("<H", fmt, 16)[0] < 22:
+        raise ConfigError(f"invalid WAV extensible fmt size: {path}")
+    subformat = fmt[24:40]
+    if subformat != _PCM_SUBFORMAT_GUID:
+        raise ConfigError(f"unsupported WAV extensible subformat: {path}")
+    width = bits // 8
+    if channels < 1 or rate <= 0 or width not in (2, 3, 4):
+        raise ConfigError(f"unsupported WAV PCM format in {path}")
+    if block_align != channels * width:
+        raise ConfigError(f"WAV block alignment does not match channels/width: {path}")
+    actual_size = path.stat().st_size
+    if data_offset + data_size > actual_size:
+        raise ConfigError(f"truncated WAV data chunk: {path}")
+    return {"channels": int(channels), "rate": int(rate), "width": width,
+            "block_align": int(block_align), "data_offset": int(data_offset),
+            "data_size": int(data_size), "frames": int(data_size // block_align)}
+
+
 def _read_native_slice(path: Path, start_sample: int, end_sample: int | None) -> tuple[np.ndarray, int]:
     """Decode only the requested native sample range (no full-file reads)."""
     if path.suffix.lower() == ".wav":
-        with wave.open(str(path), "rb") as stream:
-            rate = stream.getframerate()
-            channels = stream.getnchannels()
-            width = stream.getsampwidth()
-            total = stream.getnframes()
-            start = max(0, min(int(start_sample), total))
-            end = total if end_sample is None else max(start, min(int(end_sample), total))
-            stream.setpos(start)
-            raw = stream.readframes(end - start)
-        return _decode_wav_bytes(raw, width, channels), rate
+        try:
+            with wave.open(str(path), "rb") as stream:
+                rate = stream.getframerate()
+                channels = stream.getnchannels()
+                width = stream.getsampwidth()
+                total = stream.getnframes()
+                start = max(0, min(int(start_sample), total))
+                end = total if end_sample is None else max(start, min(int(end_sample), total))
+                stream.setpos(start)
+                raw = stream.readframes(end - start)
+            return _decode_wav_bytes(raw, width, channels), rate
+        except wave.Error:
+            info = _extensible_wav_info(path)
+            start = max(0, min(int(start_sample), info["frames"]))
+            end = info["frames"] if end_sample is None else max(start, min(int(end_sample), info["frames"]))
+            with path.open("rb") as stream:
+                stream.seek(info["data_offset"] + start * info["block_align"])
+                raw = stream.read((end - start) * info["block_align"])
+            if len(raw) != (end - start) * info["block_align"]:
+                raise ConfigError(f"truncated WAV sample range: {path}")
+            return _decode_wav_bytes(raw, info["width"], info["channels"]), info["rate"]
     # Non-WAV delivery sources are decoded to 48 kHz float through ffmpeg.
     start_seconds = max(0.0, start_sample / DEFAULT_DELIVERY_RATE)
     duration = None if end_sample is None else max(0.0, (end_sample - start_sample) / DEFAULT_DELIVERY_RATE)
@@ -382,8 +459,11 @@ def _resample(samples: np.ndarray, target: int) -> np.ndarray:
 
 def _native_rate(path: Path) -> int:
     if path.suffix.lower() == ".wav":
-        with wave.open(str(path), "rb") as stream:
-            return stream.getframerate()
+        try:
+            with wave.open(str(path), "rb") as stream:
+                return stream.getframerate()
+        except wave.Error:
+            return _extensible_wav_info(path)["rate"]
     return DEFAULT_DELIVERY_RATE
 
 

@@ -14,7 +14,7 @@ from .media import inventory, sync
 from .premiere_xml import build_xml
 from .review import build_review
 from .state import PIPELINE_VERSION, PipelineState, atomic_json, digest_json, sha256_file
-from .transcript import build_transcript
+from .transcript import TRANSCRIPT_MAPPING_VERSION, build_transcript
 from .mic_mix import bind_edl, build_decisions, render_stems
 
 
@@ -97,8 +97,12 @@ def _sync_matches(config: dict[str, Any], inv: dict[str, Any], synced: dict[str,
 def _transcript_matches(config: dict[str, Any], transcript: dict[str, Any],
                         precomputed_hashes: dict[str, Any],
                         corrections_sha: str | None) -> bool:
+    if transcript.get("mapping_version") != TRANSCRIPT_MAPPING_VERSION:
+        return False
     provenance = transcript.get("provenance") or {}
     if not provenance:
+        return False
+    if provenance.get("mapping_version") not in (None, TRANSCRIPT_MAPPING_VERSION):
         return False
     if provenance.get("precomputed") != precomputed_hashes:
         return False
@@ -219,6 +223,7 @@ def run(config_path: str | Path, *, force: bool = False,
         key = f"{item['source_id']}::{item.get('part_id') or ''}"
         precomputed_hashes[key] = sha256_file(source_path) if source_path.is_file() else None
     transcript_digest = digest_json({"pipeline_version": PIPELINE_VERSION,
+                                     "transcript_mapping_version": TRANSCRIPT_MAPPING_VERSION,
                                      "config": config_digest,
                                      "sync": sha256_file(sync_path),
                                      "precomputed": precomputed_hashes,

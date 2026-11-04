@@ -1,6 +1,6 @@
 {
   "product": "Cuthere",
-  "version": "1.1.0-alpha.8",
+  "version": "1.1.0-alpha.9",
   "scope": "public cross-platform source tree; per-archive hashes are in the .manifest.json next to each release ZIP",
   "hashing": "text is detected from the content (UTF-8 without NUL bytes) and hashed with LF line endings, so the record does not depend on the checkout's core.autocrlf setting or on the file suffix; the archive manifest hashes exact ZIP bytes",
   "generated_by": "scripts/update_manifests.py",
@@ -37,8 +37,8 @@
     },
     {
       "path": ".github/workflows/windows.yml",
-      "bytes": 2573,
-      "sha256": "8d5024326ff0ddefe4917bfdf400592ad18ccd6dcf46cdbec063eaf98b65b2de"
+      "bytes": 2860,
+      "sha256": "801aee29a40d77de5ca5d6b20fbed0ee7643c2f373bc900415015a842cb3b2de"
     },
     {
       "path": ".gitignore",
@@ -52,8 +52,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 10283,
-      "sha256": "be63fd8c46f76614b24665031f67bc9d646e8236206fb6be2c67067a8230d0c9"
+      "bytes": 12074,
+      "sha256": "4e481dbc622309f66e1a10353fc305b7fc9851065efae9523567f3ab74abcac4"
     },
     {
       "path": "LICENSE",
@@ -62,13 +62,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 11841,
-      "sha256": "b9e148e8a33d52787a3456b108c7973971a91022a7aa62806e71b0d8dfcb6629"
+      "bytes": 12960,
+      "sha256": "11379019a20cfd8c2fec27d894e7c0de06be0ad5b866e14df3c1094a82e3e011"
     },
     {
       "path": "README.zh-CN.md",
-      "bytes": 10477,
-      "sha256": "a7f6840da1f481ee9b407776d386f3694f136662b3cd9552b9ab6cb674bc2668"
+      "bytes": 11466,
+      "sha256": "db8bbdb5c25ebd2df5204fa6b776995712d54477a5dfee1c44fac0695d454b52"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -77,18 +77,18 @@
     },
     {
       "path": "VALIDATION.json",
-      "bytes": 14605,
-      "sha256": "06eec4978f69b2aa0d4bcf2336dbf88f7ca2a7b08abc966cb60b68359621ab8c"
+      "bytes": 18047,
+      "sha256": "10da60d271319332c8954b90a7d27bbc06fdf05533731a565b4b5d621c492308"
     },
     {
       "path": "VERSION",
-      "bytes": 14,
-      "sha256": "34e81bd1a647e18e051a42bf6113cc66d0afc5353ec4c821c664d18cb5956a45"
+      "bytes": 13,
+      "sha256": "b061cb58b457ad350aefbf5f41255a281bc2f8b9d091a48895e3ff482980ecab"
     },
     {
       "path": "docs/AGENT_COMPATIBILITY.md",
-      "bytes": 3664,
-      "sha256": "f91063c4414be76f9e5c0ca791b5d318e03b66485c1872bce8fd79c2e05332e1"
+      "bytes": 3892,
+      "sha256": "576ca52f873ba50b546d1ee17e20a52a5568ee6ff7cef4bed4b87ce9ac1b1bd2"
     },
     {
       "path": "docs/AGENT_HANDOFF.md",
@@ -112,13 +112,13 @@
     },
     {
       "path": "docs/MACOS.md",
-      "bytes": 35242,
-      "sha256": "c78b0d2fcffdc8173023e3b2541fe46c9b78c498f7f2ac938e0aab0cab1c301e"
+      "bytes": 35301,
+      "sha256": "a8f8270a2a23eca62bfa46ee7eee4d08777c5bfb7ad972d41ee6e05eb3abba38"
     },
     {
       "path": "docs/RELEASE_STATUS.md",
-      "bytes": 3083,
-      "sha256": "1f1ecbb358fc73c001866ef7d3e5e5fd4d988f6e4dc6c16901ee51402d2f1c34"
+      "bytes": 5101,
+      "sha256": "26cb09bc662baab8ca8b9c9fbe77000f1c9726f6244bed9fc90d1da033b3df95"
     },
     {
       "path": "docs/TROUBLESHOOTING.md",
@@ -127,13 +127,13 @@
     },
     {
       "path": "docs/WORKBUDDY.md",
-      "bytes": 35431,
-      "sha256": "040b4104e15e4f82595ab6d576cf73dce1a94c3cb735439ab927385c9fe00da2"
+      "bytes": 35648,
+      "sha256": "8e70933973d3bdd668c3535b43182dead4993ba6ad7b73596330d4848ecfa83b"
     },
     {
       "path": "docs/en/AGENT_COMPATIBILITY.md",
-      "bytes": 5142,
-      "sha256": "c3a6418926027dbdaf2622e0487f434c18b157ac74065623a64df1a67e8847f5"
+      "bytes": 5536,
+      "sha256": "a3766d0f5bdbf8b5737d4c1fcb285af458fcd16fc1ff522a782eca99dd6156d7"
     },
     {
       "path": "docs/en/AGENT_WORKFLOW.md",
@@ -152,8 +152,8 @@
     },
     {
       "path": "docs/en/RELEASE_STATUS.md",
-      "bytes": 3569,
-      "sha256": "5ba684c542f461ae89ea58f12f5d3a9ce838b3da9c1df69773661fae6bac04c8"
+      "bytes": 5831,
+      "sha256": "5ded11b7eac79bc29936f0d9d07baa7072e29da6751a0ff3d107000ac5daaba8"
     },
     {
       "path": "docs/en/TROUBLESHOOTING.md",
@@ -177,8 +177,8 @@
     },
     {
       "path": "docs/podcast/INSTALL.md",
-      "bytes": 2182,
-      "sha256": "f605ccde9cb6dac14799a647c0733154e1b04e4d7d5198bc390348dd5d0d960c"
+      "bytes": 2304,
+      "sha256": "254cda70815598e26072e87b9c6d62a62483855c9427e482806dcd11b11d6dcb"
     },
     {
       "path": "docs/podcast/LIMITS.md",
@@ -242,8 +242,8 @@
     },
     {
       "path": "install.ps1",
-      "bytes": 9246,
-      "sha256": "12d07cf66a2dedc5931cf559d1152b5cf6ecfd66d94e09be2bc7ea2e4749827f"
+      "bytes": 9406,
+      "sha256": "d35174fd08c60096ed28abd6969ffa726d1ccffcbe114fd878e26433a2faea49"
     },
     {
       "path": "install.sh",
@@ -272,13 +272,13 @@
     },
     {
       "path": "podcast_pipeline/edl.py",
-      "bytes": 14995,
-      "sha256": "1669ee32f33037e5d901dd18766cc8f3f7d181e3e705f96e2e82ee01f5f5dbc9"
+      "bytes": 16744,
+      "sha256": "394916bcfd5bd730ea264f7308c2774bae3cc43b650fe632e67725d792f49e39"
     },
     {
       "path": "podcast_pipeline/host_preview.py",
-      "bytes": 8443,
-      "sha256": "5c110a1a86c1e79106a997aff5b24a9142236e4bd947dc3b75d95c7d994b45f2"
+      "bytes": 9025,
+      "sha256": "c2767fc549adf945eea03ba318673eaddccca1fb5342cdffcaf9f3c6500b50c3"
     },
     {
       "path": "podcast_pipeline/media.py",
@@ -287,8 +287,8 @@
     },
     {
       "path": "podcast_pipeline/mic_mix.py",
-      "bytes": 28372,
-      "sha256": "b82a8f6894db1d0e8597343a18e98cd7766a82d03343d12fc2f35c2c0051af7e"
+      "bytes": 32497,
+      "sha256": "2cdc54609308666acf4461c129e33257a8b06b2daca5a3ec8055aba56a567c90"
     },
     {
       "path": "podcast_pipeline/opinions.py",
@@ -297,8 +297,8 @@
     },
     {
       "path": "podcast_pipeline/pipeline.py",
-      "bytes": 21394,
-      "sha256": "3062be0d539447219e94cabe6bb4db65cc79af77652b02e3f1f00f43f1cdc863"
+      "bytes": 21715,
+      "sha256": "29ecb8cd3a41b6645a7e24c417e6f719024837ed49a057a67e40dc14ea970802"
     },
     {
       "path": "podcast_pipeline/premiere_xml.py",
@@ -307,28 +307,28 @@
     },
     {
       "path": "podcast_pipeline/preview.py",
-      "bytes": 2141,
-      "sha256": "b7ed870bb06803a16f831e6ba92b6c0cff6882f83f10f48883833463694aa416"
+      "bytes": 2826,
+      "sha256": "4c9e0acf09265b52419d6e029114dda247d413dca5a30cb67811aace1b4b45b5"
     },
     {
       "path": "podcast_pipeline/preview_lineage.py",
-      "bytes": 7011,
-      "sha256": "1102859189b232d3eafbc81d4228afb0c50495f1818be4b1f9ab2b46e0cff8eb"
+      "bytes": 7407,
+      "sha256": "e551130c2a2f8d53d2a68cb9362c72ea7fa54bd7295744337aa9e90ec83bd2a8"
     },
     {
       "path": "podcast_pipeline/publish.py",
-      "bytes": 3821,
-      "sha256": "bb63d5b10dd5693bd1bf1f3da2323e162b93ee2cf26015fdbaa838d576023ce5"
+      "bytes": 4301,
+      "sha256": "33325bedb4d7d145a76d8f86f6c119c381c7a3db84bd79417fc20560f11333d8"
     },
     {
       "path": "podcast_pipeline/review.py",
-      "bytes": 14119,
-      "sha256": "96840e6e263808939ed0f34d06a10e84054ff93a174ca6f52b0a4b7350a26f99"
+      "bytes": 25134,
+      "sha256": "e2fa20a66a6d458a394ced392127e5e08ba75e44f8b800258baceb32d307e79a"
     },
     {
       "path": "podcast_pipeline/review_protocol.py",
-      "bytes": 19982,
-      "sha256": "20ae7d2b093fbcb84cbd022c5ff73a8a56db9890164c3f268095c7db351450c7"
+      "bytes": 23078,
+      "sha256": "ae167a04ffce8000584463d9f1bbcec591331f5ae120529f23f878f525da98a3"
     },
     {
       "path": "podcast_pipeline/sources.py",
@@ -342,8 +342,8 @@
     },
     {
       "path": "podcast_pipeline/transcript.py",
-      "bytes": 9165,
-      "sha256": "27da4055f3290ba1aa77339cd526aa8a8a8d25bad00e3bbc840889b2f6d09381"
+      "bytes": 16455,
+      "sha256": "bdbd1c66e41f8f791e66ef89af51ccd542abdffdb42db305ee07b614265099f4"
     },
     {
       "path": "podcast_pipeline/verify.py",
@@ -437,8 +437,8 @@
     },
     {
       "path": "requirements.txt",
-      "bytes": 232,
-      "sha256": "fdd972b706d12ac979680d18d9a2466056badf62b9e4f6985e2411a05fe935c9"
+      "bytes": 361,
+      "sha256": "8de0673ccc7e16fd1a4c9c9f11be6b6aea65320af862d22fa2ea1e8d420603ac"
     },
     {
       "path": "schemas/podcast/edl.schema.json",
@@ -736,6 +736,11 @@
       "sha256": "300b7ef5ed52853cf06461266f094b833b944e3f1bad95e27e8f6da4e7c9fb09"
     },
     {
+      "path": "tests/platform/test_install_requirements.py",
+      "bytes": 4990,
+      "sha256": "0fc1fb020e1f5d05c21e00153023ae872627cf4476872eef3e9a8ad56498e77c"
+    },
+    {
       "path": "tests/platform/test_installer_plan.py",
       "bytes": 52021,
       "sha256": "74929ef43247fe116768190aa6101d569cfd42d536f37215e6a03cac4af690d4"
@@ -771,6 +776,11 @@
       "sha256": "1caecd7d083b0a7190d4dd691cf73adc8bf3a107bb521bc334a02075925915fd"
     },
     {
+      "path": "tests/podcast/test_p2_wav_extensible.py",
+      "bytes": 6355,
+      "sha256": "bbb9e7428117eed6f5f9efb3772e7abd2306bade3ed0ba3ef1fb4602af4f6b02"
+    },
+    {
       "path": "tests/podcast/test_p4_live_preview.py",
       "bytes": 3363,
       "sha256": "f73497908d4d2bfc72861d4b2132061398a858e52dcfccc3cd721ddc5c7ee193"
@@ -779,6 +789,11 @@
       "path": "tests/podcast/test_p4_noop_replay.py",
       "bytes": 2021,
       "sha256": "207bb669d0533d547a7885fc864d000ca6d0a5a9dbc8f0be7e8e5fc18f2e7b1a"
+    },
+    {
+      "path": "tests/podcast/test_p4_transcript_clock.py",
+      "bytes": 11780,
+      "sha256": "aabade518419444b47d6a999017bc4d84d322f652af2a514965f904e16c3220c"
     },
     {
       "path": "tests/podcast/test_p4h_correction.py",
@@ -794,6 +809,11 @@
       "path": "tests/podcast/test_p4o_panel_copy.py",
       "bytes": 893,
       "sha256": "d0cb2aae2818d00acfcf6214513dcd3d5292d42d17155de51a5c01718a21a9c7"
+    },
+    {
+      "path": "tests/podcast/test_p5_split_coverage.py",
+      "bytes": 19368,
+      "sha256": "052b3a165ef438f83265427573d1482cafaec694daae4ad6c9c05fb8a1dc2699"
     },
     {
       "path": "tests/podcast/test_podcast_pipeline.py",

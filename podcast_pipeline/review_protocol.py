@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import ConfigError, load_config, output_dir, resolve_path
-from .review import FINDING_SEVERITIES, _validate_findings
+from .review import FINDING_SEVERITIES, _validate_findings, technical_checks
 from .state import atomic_json, sha256_file
 
 REQUEST_SCHEMA = "podcast-review-request/2.0"
@@ -50,7 +50,7 @@ def _edited_range(edl: dict[str, Any], segment: dict[str, Any]) -> tuple[float |
 
 def _segment_record(edl: dict[str, Any], segment: dict[str, Any]) -> dict[str, Any]:
     edited_start, edited_end = _edited_range(edl, segment)
-    return {
+    record = {
         "segment_id": segment["segment_id"],
         "source_id": segment.get("source_id"),
         "part_id": segment.get("part_id"),
@@ -70,6 +70,23 @@ def _segment_record(edl: dict[str, Any], segment: dict[str, Any]) -> dict[str, A
         "avg_logprob": segment.get("avg_logprob"),
         "no_speech_prob": segment.get("no_speech_prob"),
     }
+    lineage = segment.get("split_lineage")
+    if isinstance(lineage, dict):
+        # These are evidence, not a reconstructed spoken slice: the model and
+        # human draft must see that text/words still describe the whole origin.
+        record.update({
+            "split_lineage": lineage,
+            "edit_provenance": segment.get("edit_provenance"),
+            "text_scope": lineage.get("text_scope"),
+            "words_scope": lineage.get("words_scope"),
+            "text_context_scope": "origin_full_context_only",
+            "origin_range": [lineage.get("origin_start"), lineage.get("origin_end")],
+            "piece_range": [lineage.get("piece_start"), lineage.get("piece_end")],
+            "origin_source_range": [lineage.get("origin_source_start"),
+                                    lineage.get("origin_source_end")],
+            "piece_kind": lineage.get("piece_kind"),
+        })
+    return record
 
 
 def payload_range(records: list[dict[str, Any]], indexes: list[int]) -> tuple[float, float]:
@@ -185,6 +202,7 @@ def prepare_review(config_path: str | Path, *, max_segments: int = 500,
                 "decision": {"segment_id": "stable ID", "action": "keep|remove|restore",
                              "text": "optional corrected text", "speaker": "optional corrected speaker",
                              "reason": "string"},
+                "split_context": "If a segment has split_lineage/text_scope, its text and words are inherited from the whole original segment for context only. They are NOT an exact per-word slice of the current piece range; use piece_range, origin_range, piece_kind and words_scope as the provenance. Do not invent per-piece ASR text.",
                 "constraints": ["cite only IDs in this chunk/context",
                                 "do not invent missing audio",
                                 "leave uncertain content needs_review",
@@ -236,6 +254,19 @@ def prepare_review(config_path: str | Path, *, max_segments: int = 500,
         reason = ((record.get("reason") or "") + " / " + (record.get("risk") or "")).replace("|", "\\|")
         md.append(f"| {decision} | {record['master_start']:.2f}-{record['master_end']:.2f} | {edited} | "
                   f"{record['speaker'] or ''} | {text} | {reason} | `{record['segment_id']}` |")
+    split_records = [r for r in records if r.get("split_lineage")]
+    if split_records:
+        md += ["", "## Split provenance / 拆段说明", "",
+               "The text/words shown for these rows are inherited from the whole original segment "
+               "and are context only; they are not a reconstructed exact slice of the current range.", ""]
+        for record in split_records:
+            md.append(
+                f"- `{record['segment_id']}`: {record.get('piece_kind')} piece "
+                f"{record['master_start']:.2f}-{record['master_end']:.2f}; "
+                f"origin {record['origin_range'][0]:.2f}-{record['origin_range'][1]:.2f}; "
+                f"text_scope={record.get('text_scope')}; words_scope={record.get('words_scope')}; "
+                f"source identity {record.get('source_id')}/{record.get('part_id')}; "
+                "text/words are original-context only.")
     md += ["", "## Chunks", ""]
     for chunk in plan_chunks:
         md.append(f"- chunk {chunk['index']}: {chunk['master_start']:.2f}-{chunk['master_end']:.2f}, "
@@ -310,25 +341,39 @@ def import_review(config_path: str | Path, response_dir: str | Path) -> dict[str
         coverage_ids.update(chunk["segment_ids"])
     if len(coverage_ids) != plan["segment_count"]:
         raise ConfigError("review plan coverage is incomplete")
+    # Import is not allowed to erase current technical evidence. Recompute from
+    # the exact EDL/transcript bound by the validated plan, keep every current
+    # technical finding, and make real blockers win over model status/findings.
+    edl = json.loads((out / "edl.json").read_text(encoding="utf-8"))
+    transcript = json.loads((out / "transcript.json").read_text(encoding="utf-8"))
+    technical = technical_checks(edl, transcript)
+    technical_blockers = [f for f in technical["findings"] if f.get("severity") == "blocker"]
+    model_status = "reviewed" if all(v["status"] == "reviewed" for v in by_chunk.values()) else "needs_review"
+    status = "blocked" if technical_blockers else model_status
+    findings = list(technical["findings"]) + all_findings
     result = {
         "schema_version": "podcast-review/2.0",
         "project_id": bindings["project_id"],
         "bindings": bindings,
-        "status": "reviewed" if all(v["status"] == "reviewed" for v in by_chunk.values()) else "needs_review",
+        "status": status,
         "accepted": False,
         "chunks": by_chunk,
-        "coverage": {"segments": plan["segment_count"], "chunks": plan["chunk_count"], "complete": True},
-        "findings": all_findings,
+        "coverage": {"segments": plan["segment_count"], "chunks": plan["chunk_count"],
+                     "complete": True, "technical": technical["coverage"]},
+        "technical": technical,
+        "findings": findings,
         "decisions": decisions,
-        "unresolved": [f for f in all_findings if f.get("severity") in {"high", "blocker"}],
-        "note": "Model review import; accepted remains false until explicit downstream acceptance.",
+        "unresolved": [f for f in findings if f.get("severity") in {"high", "blocker"}],
+        "note": "Model review import plus current technical checks; accepted remains false until explicit downstream acceptance.",
     }
     atomic_json(out / "review.json", result)
     md = ["# Automatic edit review", "", f"- Status: **{result['status']}**",
           f"- Chunks: {plan['chunk_count']} complete",
-          f"- Findings: {len(all_findings)}; decisions: {len(decisions)}", "", "## Findings", ""]
-    for finding in all_findings:
-        md.append(f"- **{finding['severity']}** {finding['problem']} → {finding['requiredFix']} "
+          f"- Technical: {technical['status']}",
+          f"- Findings: {len(findings)}; decisions: {len(decisions)}", "", "## Findings", ""]
+    for finding in findings:
+        required = finding.get("requiredFix") or finding.get("required_fix") or ""
+        md.append(f"- **{finding['severity']}** {finding['problem']} → {required} "
                   f"(`{finding.get('segment_id') or '-'}`)")
     md += ["", "## Decisions", ""]
     for sid, decision in decisions.items():

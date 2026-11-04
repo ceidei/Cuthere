@@ -14,6 +14,7 @@ from typing import Any
 
 from .config import ConfigError, load_config
 from .premiere_xml import build_xml
+from .review import technical_checks
 from .review_protocol import _bindings, _hash_json
 from .state import atomic_json, sha256_file
 from .verify import verify
@@ -83,6 +84,11 @@ def reviewed_transfer(frozen_dir: str | Path, review_gen_dir: str | Path,
         raise ConfigError("frozen project does not match the reviewed project")
     if int(frozen_cfg["project"]["fps"]) != int(review["bindings"].get("fps")):
         raise ConfigError("frozen fps does not match the reviewed fps")
+    technical = technical_checks(edl, transcript)
+    blockers = [f for f in technical["findings"] if f.get("severity") == "blocker"]
+    if blockers:
+        raise ConfigError("frozen preview blocked: current technical review has a blocker: "
+                          f"{blockers[0].get('id')} {blockers[0].get('problem')}")
     inventory = json.loads((frozen / "inventory.json").read_text(encoding="utf-8"))
     mix = json.loads((frozen / "mic-mix.json").read_text(encoding="utf-8"))
     fps = int(gen_cfg["project"]["fps"])
@@ -125,7 +131,8 @@ def reviewed_transfer(frozen_dir: str | Path, review_gen_dir: str | Path,
         "preview": {"dir": str(out), "config": str(config_path),
                     "xml": xml["path"], "xml_sha256": xml["xml_sha256"],
                     "sequence_name": sequence_name, "frames": xml["duration_frames"]},
-        "review_status": review.get("status"), "accepted": False,
+        "review_status": review.get("status"), "technical": technical,
+        "accepted": False,
         "note": "Immutable transfer validates only output placement/name differences; original IDs untouched.",
     }
     atomic_json(out / "review-transfer.json", transfer)

@@ -4,8 +4,8 @@
 
 Hold the recording shortcut while you watch the cut and speak. Cuthere keeps the recording, the transcript and the exact timeline position together, then hands the batch to a local coding agent that plans the change, builds a new sequence and reads the result back from Premiere.
 
-Current version: **1.1.0-alpha.8 (experimental)**. Windows **1.0.1** remains the stable release. Capture has been exercised on real Mac hardware: Intel, macOS 13.7.8, Premiere Pro 2024 24.3, with a physical key and microphone. The current candidate also has automated checks of the actual Mac panel correction/save, an explicit one-second edit, Premiere readback and rollback. Recognition errors require listening and text correction. Apple silicon / macOS 14+ has historical automated CI coverage; no physical Apple-silicon microphone or Premiere acceptance is claimed. See the test record for exact scopes.
-[Windows stable](https://github.com/ceidei/cuthere/releases/latest) · [Podcast preview · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8) · [Tests and compatibility](docs/en/RELEASE_STATUS.md) · [中文说明](README.zh-CN.md)
+Current version: **1.1.0-alpha.9 (experimental)**. Windows **1.0.1** remains the stable release. The alpha.9 validation is a real-media 180-second Windows sample at 25 fps with one camera and independent A/B microphones; it used the existing installed panel, while clean command-line installation is recorded separately. A physical Mac workflow has been exercised on real Mac hardware in the historical alpha.8 record; alpha.9 adds no new Mac test. Recognition errors and editorial choices still require human review. See the [test record](docs/en/RELEASE_STATUS.md) for exact scopes.
+[Windows stable](https://github.com/ceidei/cuthere/releases/latest) · [Podcast preview · Windows / macOS](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.9) · [Tests and compatibility](docs/en/RELEASE_STATUS.md) · [中文说明](README.zh-CN.md)
 
 ## Features
 
@@ -21,6 +21,12 @@ Current version: **1.1.0-alpha.8 (experimental)**. Windows **1.0.1** remains the
 
 Notes can concern sound, picture or the relationship between them. What can actually be finished depends on the agent, the media it can read and the editing actions available; see the [agent workflow](docs/en/AGENT_WORKFLOW.md).
 
+## What changed in 1.1.0-alpha.9
+
+- **Smoother Windows setup and native media:** the Windows package uses its pinned dependency profile, and 24-bit extensible WAV recordings read correctly without conversion.
+- **More reliable timing and range edits:** negative pre-roll and segment boundaries stay on the real master clock, and split deletion ranges keep explicit source coverage instead of losing identity.
+- **Safer review handoff:** a model's review cannot erase a current technical blocker; previews and final publish re-check current evidence, and split text is clearly marked as whole-origin context rather than a re-aligned slice.
+
 ## Install
 
 ### Requirements
@@ -35,7 +41,7 @@ Notes can concern sound, picture or the relationship between them. What can actu
 
 ### Install with an agent
 
-For podcast rough cuts and text-draft review, download the platform source ZIP from the [1.1.0-alpha.8 experimental release](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8). Unzip it, give the folder to a local agent and send:
+For podcast rough cuts and text-draft review, download the platform source ZIP from the [1.1.0-alpha.9 experimental release](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.9). Unzip it, give the folder to a local agent and send:
 
 > Read README.md, install Cuthere for me, prepare the transcription model, and check recording, transcription and the Premiere connection. Use a separate test project and keep backups of the existing project and extensions.
 
@@ -63,8 +69,8 @@ The installer uses a per-user Python environment and backs up any previous insta
 The candidate source package unpacks to a folder containing `install.sh`:
 
 ```bash
-unzip cuthere-1.1.0-alpha.8-macos-source.zip -d cuthere-1.1.0-alpha.8-macos-source
-cd cuthere-1.1.0-alpha.8-macos-source
+unzip cuthere-1.1.0-alpha.9-macos-source.zip -d cuthere-1.1.0-alpha.9-macos-source
+cd cuthere-1.1.0-alpha.9-macos-source
 
 ./install.sh --check-only   # Python 3.11, FFmpeg, CEP folder, disk, host scope
 ./install.sh                # DEFAULT: prints the plan, writes nothing
@@ -110,10 +116,11 @@ Sending a batch writes local files; it does not start an agent by itself. Record
 
 ## Supported scope
 
-- **Tested workflow**: Windows, Premiere Pro 25.6.4, Python 3.11 and the Codex desktop app; recording, automatic transcription, note handoff, edit write-back, read-back and rollback.
-- **Built-in fixed command**: one explicit range of at most 10 seconds on a 25 fps ordinary sequence.
+- **Tested workflow**: Windows 11, Premiere Pro 25.6.4, Python 3.11 and the Codex desktop app; recording, automatic transcription, note handoff, edit write-back, read-back and rollback.
+- **WorkBuddy sample scope**: a real-media 180-second, 25 fps, one-camera, independent A/B-microphone Windows sample completed setup, analysis, local ASR, text review, an A/V range removal, Premiere import/readback and checkpoint rollback. It used the existing installed panel; clean command-line installation is recorded separately. See the test record for the complete scope.
+- **Built-in fixed command**: one explicit range of at most 10 seconds on a 25 fps ordinary sequence. The 5–6 second point in the sample is a mechanism test, not an editorial recommendation.
 - **Complex notes**: the agent inspects the relevant picture and sound, writes a plan and calls tools; the result still needs editorial review.
-- **Other agents**: a documented file and CLI contract exists; products such as WorkBuddy have not completed the same end-to-end test. See [compatibility](docs/en/AGENT_COMPATIBILITY.md).
+- **Other agents**: a documented file and CLI contract exists; products such as WorkBuddy have one recorded Windows sample path, not universal end-to-end acceptance. See [compatibility](docs/en/AGENT_COMPATIBILITY.md).
 
 Transcription can make mistakes, so proof-read the text first. Other frame rates, complex effects, nested sequences, multicam and speed-changed projects need separate verification. The full test scope is in [the test record](docs/en/RELEASE_STATUS.md). Planned work for 2.0 covers reusable shot analysis, material retrieval and better cross-shot planning and verification. See [the changelog](CHANGELOG.md).
 

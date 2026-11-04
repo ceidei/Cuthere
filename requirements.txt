@@ -1,4 +1,6 @@
-# Platform-specific pinned runtime used by both installers.
-#   Windows: requirements-lock.txt    macOS: requirements-macos.txt
--r requirements-lock.txt ; sys_platform == "win32"
--r requirements-macos.txt ; sys_platform == "darwin"
+# Windows source-archive dependency entry.
+# The Windows ZIP ships this file and requirements-lock.txt (the pinned Windows
+# profile). macOS packages omit this file and installers select
+# requirements-macos.txt or requirements-macos-intel.txt explicitly.
+# Keep this as a plain include: pip does not support environment markers on -r.
+-r requirements-lock.txt

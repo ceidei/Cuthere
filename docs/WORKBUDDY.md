@@ -2,7 +2,7 @@
 
 你可以把一期播客交给 WorkBuddy：让它调用 Cuthere 检查素材、对齐 A/B 麦克风、生成粗剪和文字审阅稿；你审稿后导入 Premiere 精剪、试看并录意见；WorkBuddy 再读取本批意见、生成修订版并读回。Cuthere 由已安装的 Premiere 面板、本地工具/命令行和源码包组成；`.agents/skills/cuthere/` 是可选的意见处理技能，不是 WorkBuddy 商店插件，也不负责整期流程。
 
-> 当前版本：**1.1.0-alpha.8（实验性）**。Cuthere 已在 Intel Mac（macOS 13.7.8、Premiere Pro 2024 24.3）完成真实按键、麦克风、自动面板修订保存（自动操作，不是用户手动保存）、目标绑定、一秒删改、读回和回退；Windows 也有实际 Premiere 读回记录。**WorkBuddy 自身尚未完成同等的整期播客实机验收**；完整测试范围见[测试与兼容范围](RELEASE_STATUS.md)。
+> 当前版本：**1.1.0-alpha.9（实验性）**。本版已在 Windows 的真实素材 180 秒、25 fps、单机位、独立 A/B 麦样本上走通对齐、粗剪、文字稿审阅、区间删除、Premiere 读回和 checkpoint 回退；使用已有安装面板，清洁命令行安装另有记录。完整测试范围见[测试与兼容范围](RELEASE_STATUS.md)。**WorkBuddy 的整期实机验收仍未完成。**
 
 ## 1. 先理解三个角色
 
@@ -12,9 +12,13 @@
 | WorkBuddy | 在授权范围读取工程文件、运行本机命令、写审阅回复、整理修改计划、报告证据 |
 | Cuthere | 媒体哈希与探测、波形对齐、A/B 分轨、粗剪 EDL、文件审阅协议、Premiere 面板、导入读回与回退 |
 
-WorkBuddy 不是“自动剪片按钮”。它需要在**运行 Premiere 的同一台电脑**上有文件和命令权限；只有云端沙箱、不能执行本机命令的 WorkBuddy 任务不能直接访问 CEP 文件桥，也不能直接完成 Premiere 导入。
+WorkBuddy 需要在**运行 Premiere 的同一台电脑**上有文件和命令权限；只有云端沙箱、不能执行本机命令的 WorkBuddy 任务不能直接访问 CEP 文件桥，也不能直接完成 Premiere 导入。
 
-### 1.1 它是不是 skill 插件？
+### 1.1 本版测试范围
+
+alpha.9 的 WorkBuddy 路径是 Windows 真实素材的 180 秒、25 fps、单机位、独立 A/B 麦样本，使用已有安装面板；清洁命令行安装和未覆盖项见[测试与兼容范围](RELEASE_STATUS.md)。下面的六步流程仍按完整播客准备。
+
+### 1.2 它是不是 skill 插件？
 
 - **整个 Cuthere 不是 WorkBuddy 插件，也没有上架 WorkBuddy 技能市场。** 平台源码 ZIP 是安装包，不能当成可上传的技能包。
 - Cuthere 仓库有一个 `.agents/skills/cuthere/` 技能，但它只覆盖“已有意见批次的理解与执行”，**不覆盖**整期播客的素材配置、初检、粗剪、文字稿审阅和 A/B 分轨。
@@ -49,7 +53,7 @@ WorkBuddy 官方说明：
 
 ### 3.2 安装 Cuthere
 
-从 [1.1.0-alpha.8 播客预览](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8)下载对应平台的**源码 ZIP**，解压。
+从 [1.1.0-alpha.9 播客预览](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.9)下载对应平台的**源码 ZIP**，解压。
 
 Windows 安装器的实际默认是 **模型 `medium`、CEP 版本 `12`**（选项只有 `tiny`/`base`/`small`/`medium`，没有 `large`）。先看计划，再决定是否应用：
 
@@ -474,7 +478,7 @@ cuthere handoff --project-root "<工程目录>"
 
 - 支持：25fps、一个逻辑机位（可分段）、1–2 路独立麦克风、波形同步/置信度/漂移/缺口证据、48k/24-bit 分轨、文字稿审阅、保守粗剪、受保护的新 Premiere 序列、读回与 checkpoint 回退。
 - 不支持/未验证：AI 人声分离、自动认人、自动降噪/音质修复、立体声按通道选择、自动多机位选镜、任意手工改动反向写回 EDL、24fps/变速/嵌套/复杂效果、全素材库视觉理解。
-- 当前真实范围以[测试与兼容范围](RELEASE_STATUS.md)为准；WorkBuddy 的实际兼容进度见[代理兼容说明](AGENT_COMPATIBILITY.md)。
+- 当前完整范围以[测试与兼容范围](RELEASE_STATUS.md)为准；代理兼容进度见[代理兼容说明](AGENT_COMPATIBILITY.md)。
 
 WorkBuddy 官方文档（2026-11-04 核对）：
 

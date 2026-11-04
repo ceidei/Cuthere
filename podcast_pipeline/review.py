@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import math
 import os
 import subprocess
 from pathlib import Path
@@ -27,6 +28,184 @@ def _finding(fid: str, severity: str, problem: str, required_fix: str,
              segment_id: str | None = None) -> dict[str, Any]:
     return {"id": fid, "severity": severity, "problem": problem,
             "required_fix": required_fix, "segment_id": segment_id}
+
+
+def _finite_seconds(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _same_seconds(left: float, right: float) -> bool:
+    return abs(left - right) <= 1e-6
+
+
+def _split_coverage_errors(edl: dict[str, Any], transcript: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]]]:
+    """Prove that every transcript segment is accounted for, including splits.
+
+    A split is accepted only through explicit lineage whose origin range,
+    source/part/mic identity, inherited text/words scope and contiguous piece
+    ranges all validate. A suffix in the segment id is never evidence.
+    """
+    errors: list[dict[str, Any]] = []
+    originals: dict[str, dict[str, Any]] = {}
+    for item in transcript.get("segments", []):
+        sid = item.get("segment_id")
+        if not isinstance(sid, str) or not sid:
+            errors.append({"segment_id": str(sid), "problem": "transcript segment_id is missing"})
+            continue
+        if sid in originals:
+            errors.append({"segment_id": sid, "problem": "duplicate transcript segment_id"})
+            continue
+        start = _finite_seconds(item.get("start"))
+        end = _finite_seconds(item.get("end"))
+        if start is None or end is None or end <= start:
+            errors.append({"segment_id": sid, "problem": "invalid transcript segment range"})
+            continue
+        originals[sid] = item
+
+    edl_segments = edl.get("segments") or []
+    seen_ids: set[str] = set()
+    unsplit_ids: set[str] = set()
+    split_by_origin: dict[str, list[dict[str, Any]]] = {}
+    for piece in edl_segments:
+        sid = piece.get("segment_id")
+        if not isinstance(sid, str) or not sid:
+            errors.append({"segment_id": str(sid), "problem": "EDL segment_id is missing"})
+            continue
+        if sid in seen_ids:
+            errors.append({"segment_id": sid, "problem": "duplicate EDL segment_id"})
+            continue
+        seen_ids.add(sid)
+        lineage = piece.get("split_lineage")
+        if lineage is None:
+            unsplit_ids.add(sid)
+            if sid not in originals:
+                errors.append({"segment_id": sid, "problem": "EDL segment has no matching transcript source"})
+                continue
+            origin = originals[sid]
+            start = _finite_seconds(piece.get("start"))
+            end = _finite_seconds(piece.get("end"))
+            if start is None or end is None or not _same_seconds(start, float(origin["start"])) \
+                    or not _same_seconds(end, float(origin["end"])):
+                errors.append({"segment_id": sid, "problem": "unsplit EDL segment range no longer matches its transcript source"})
+            continue
+        if not isinstance(lineage, dict):
+            errors.append({"segment_id": sid, "problem": "split_lineage must be an object"})
+            continue
+        origin_id = lineage.get("origin_segment_id")
+        if not isinstance(origin_id, str) or origin_id not in originals:
+            errors.append({"segment_id": sid, "problem": "split origin does not exist in transcript"})
+            continue
+        split_by_origin.setdefault(origin_id, []).append(piece)
+
+    for origin_id in sorted(set(unsplit_ids) & set(split_by_origin)):
+        errors.append({"segment_id": origin_id,
+                       "problem": "origin is present both as a whole segment and as split pieces"})
+
+    for origin_id, pieces in split_by_origin.items():
+        origin = originals.get(origin_id)
+        if origin is None:
+            continue
+        origin_start = float(origin["start"])
+        origin_end = float(origin["end"])
+        origin_text = str(origin.get("original_text") or origin.get("text") or "")
+        origin_words = origin.get("words") or []
+        valid_ranges: list[tuple[float, float]] = []
+        for piece in pieces:
+            sid = str(piece.get("segment_id"))
+            lineage = piece.get("split_lineage")
+            assert isinstance(lineage, dict)
+            if lineage.get("schema_version") != "podcast-split-lineage/1.0":
+                errors.append({"segment_id": sid, "problem": "unsupported split lineage schema"})
+                continue
+            if lineage.get("origin_segment_id") != origin_id:
+                errors.append({"segment_id": sid, "problem": "split lineage origin mismatch"})
+                continue
+            origin_start_claim = _finite_seconds(lineage.get("origin_start"))
+            origin_end_claim = _finite_seconds(lineage.get("origin_end"))
+            if origin_start_claim is None or origin_end_claim is None \
+                    or not _same_seconds(origin_start_claim, origin_start) \
+                    or not _same_seconds(origin_end_claim, origin_end):
+                errors.append({"segment_id": sid, "problem": "split lineage origin range does not match transcript"})
+                continue
+            piece_start = _finite_seconds(lineage.get("piece_start"))
+            piece_end = _finite_seconds(lineage.get("piece_end"))
+            actual_start = _finite_seconds(piece.get("start"))
+            actual_end = _finite_seconds(piece.get("end"))
+            if None in (piece_start, piece_end, actual_start, actual_end) \
+                    or piece_end <= piece_start or actual_end <= actual_start \
+                    or not _same_seconds(piece_start, actual_start) or not _same_seconds(piece_end, actual_end) \
+                    or piece_start < origin_start - 1e-6 or piece_end > origin_end + 1e-6:
+                errors.append({"segment_id": sid, "problem": "split piece range is invalid or outside its origin"})
+                continue
+            for key in ("source_id", "part_id", "mic_role"):
+                expected = origin.get(key)
+                if expected is not None and piece.get(key) != expected:
+                    errors.append({"segment_id": sid, "problem": f"split piece {key} differs from its origin"})
+                    break
+            else:
+                expected_source_start = _finite_seconds(origin.get("source_start"))
+                expected_source_end = _finite_seconds(origin.get("source_end"))
+                claim_source_start = _finite_seconds(lineage.get("origin_source_start"))
+                claim_source_end = _finite_seconds(lineage.get("origin_source_end"))
+                if (expected_source_start is None) != (claim_source_start is None) \
+                        or (expected_source_start is not None and not _same_seconds(expected_source_start, claim_source_start)):
+                    errors.append({"segment_id": sid, "problem": "split lineage source-range start is forged or missing"})
+                    continue
+                if (expected_source_end is None) != (claim_source_end is None) \
+                        or (expected_source_end is not None and not _same_seconds(expected_source_end, claim_source_end)):
+                    errors.append({"segment_id": sid, "problem": "split lineage source-range end is forged or missing"})
+                    continue
+                if lineage.get("origin_text_sha256") != hashlib.sha256(origin_text.encode("utf-8")).hexdigest():
+                    errors.append({"segment_id": sid, "problem": "split lineage original text is forged or missing"})
+                    continue
+                if lineage.get("origin_word_count") != len(origin_words):
+                    errors.append({"segment_id": sid, "problem": "split lineage original word count is forged or missing"})
+                    continue
+                if lineage.get("text_scope") != "origin_full":
+                    errors.append({"segment_id": sid, "problem": "split text scope must be origin_full"})
+                    continue
+                expected_words_scope = "origin_full" if origin_words else "none"
+                if lineage.get("words_scope") != expected_words_scope:
+                    errors.append({"segment_id": sid, "problem": "split words scope does not match origin"})
+                    continue
+                if piece.get("cut_ranges"):
+                    errors.append({"segment_id": sid, "problem": "split piece still carries cut_ranges"})
+                    continue
+                kind = lineage.get("piece_kind")
+                if kind == "cut":
+                    if piece.get("selected") or not piece.get("explicit_edit"):
+                        errors.append({"segment_id": sid, "problem": "cut piece must be explicitly removed"})
+                        continue
+                elif kind == "keep":
+                    if not piece.get("selected"):
+                        errors.append({"segment_id": sid, "problem": "keep piece must be selected"})
+                        continue
+                else:
+                    errors.append({"segment_id": sid, "problem": "split piece kind is invalid"})
+                    continue
+                valid_ranges.append((piece_start, piece_end))
+        if len(valid_ranges) != len(pieces):
+            continue
+        valid_ranges.sort()
+        expected = origin_start
+        for start, end in valid_ranges:
+            if not _same_seconds(start, expected):
+                errors.append({"segment_id": origin_id,
+                               "problem": "split pieces leave a gap or overlap in the origin range"})
+                break
+            expected = end
+        else:
+            if not _same_seconds(expected, origin_end):
+                errors.append({"segment_id": origin_id,
+                               "problem": "split pieces do not cover the full origin range"})
+
+    missing = sorted(origin_id for origin_id in originals
+                     if origin_id not in unsplit_ids and origin_id not in split_by_origin)
+    return missing, errors
 
 
 def technical_checks(edl: dict[str, Any], transcript: dict[str, Any]) -> dict[str, Any]:
@@ -62,13 +241,17 @@ def technical_checks(edl: dict[str, Any], transcript: dict[str, Any]) -> dict[st
         findings.append(_finding("low-confidence", "medium",
                                  "转写置信度低，不能把文本当已证实",
                                  "回听原音频或修正文本", item["segment_id"]))
-    source_ids = {s["segment_id"] for s in transcript.get("segments", [])}
-    edl_ids = {s["segment_id"] for s in edl.get("segments", [])}
-    missing = sorted(source_ids - edl_ids)
+    missing, split_errors = _split_coverage_errors(edl, transcript)
     if missing:
         findings.append(_finding("source-coverage", "blocker",
                                  f"有 {len(missing)} 个转写段落没有进入 EDL",
                                  "补齐 EDL 或明确标记未采用", missing[0]))
+    if split_errors:
+        first = split_errors[0]
+        findings.append(_finding("source-coverage-lineage", "blocker",
+                                 f"有 {len(split_errors)} 个拆段来源/范围证据无效",
+                                 "修复拆段 lineage、范围或恢复原段；不能靠 id 后缀或任意字段冒充覆盖",
+                                 str(first.get("segment_id"))))
     # If an answer survives but its immediately preceding question was removed,
     # the answer loses its context even though the text itself is intact.
     ordered = sorted(segments, key=lambda s: (s["start"], s["source_id"]))
@@ -82,21 +265,34 @@ def technical_checks(edl: dict[str, Any], transcript: dict[str, Any]) -> dict[st
             findings.append(_finding("answer-context", "high",
                                      "回答保留但紧邻问句被删",
                                      "恢复问句或人工确认上下文", item["segment_id"]))
+    split_pieces = [s for s in segments if isinstance(s.get("split_lineage"), dict)]
     coverage = {
         "segments": len(segments), "selected": len(selected), "removed": len(removed),
         "speakers": sorted({s.get("speaker") for s in selected}),
         "mic_roles": sorted({s.get("mic_role") for s in selected}),
         "duration_seconds": edl.get("duration_seconds"),
         "missing_from_edl": missing,
-        "source_coverage": "complete" if not missing else "incomplete",
+        "split_origins": sorted({str(s["split_lineage"].get("origin_segment_id"))
+                                 for s in split_pieces
+                                 if s["split_lineage"].get("origin_segment_id")}),
+        "split_pieces": len(split_pieces),
+        "source_coverage": "complete" if not missing and not split_errors else "incomplete",
     }
+    if split_errors:
+        coverage["split_lineage_errors"] = split_errors
     if len({s.get("mic_role") for s in selected}) > 1:
         coverage["multi_mic_selected"] = True
     return {"status": "pass" if not any(f["severity"] == "blocker" for f in findings) else "fail",
             "findings": findings, "coverage": coverage,
-            "deleted": [{"segment_id": s["segment_id"], "start": s["start"],
-                         "end": s["end"], "text": s["text"],
-                         "reason": s.get("reason"), "risk": s.get("risk")}
+            "deleted": [{"segment_id": s["segment_id"], "source_id": s.get("source_id"),
+                         "start": s["start"], "end": s["end"],
+                         "source_start": s.get("source_start"),
+                         "source_end": s.get("source_end"),
+                         "text": s["text"], "original_text": s.get("original_text"),
+                         "words": s.get("words") or [],
+                         "reason": s.get("reason"), "risk": s.get("risk"),
+                         "edit_provenance": s.get("edit_provenance"),
+                         "split_lineage": s.get("split_lineage")}
                         for s in removed]}
 
 

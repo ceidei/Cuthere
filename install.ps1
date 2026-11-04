@@ -32,7 +32,7 @@ if (-not $Apply) {
     [ordered]@{mode='DRY_RUN';version=$version;runtime=$runtimeRoot;extensions=$extensionRoot;
         panels=@(@{source='review_capture_panel';target='AutoVideoEditReviewCapture'});
         retire_legacy_bridge='autovideoedit (only matching com.autovideoedit.hermes bundle)';
-        python='3.11';network='pip installs requirements.txt; model downloads only with -DownloadModel';
+        python='3.11';network='pip installs requirements-lock.txt; model downloads only with -DownloadModel';
         model=$Model;language=$planLanguage;language_source=$planLanguageSource;
         registry="HKCU:\Software\Adobe\CSXS.$CepVersion";
         preserve='Existing capture and legacy bridge move to versioned backups'} | ConvertTo-Json -Depth 5
@@ -63,7 +63,9 @@ $venv = Join-Path $versionRoot 'venv'
 if ($LASTEXITCODE -ne 0) { throw 'Could not create Python environment.' }
 $python = Join-Path $venv 'Scripts\python.exe'
 $pythonw = Join-Path $venv 'Scripts\pythonw.exe'
-& $python -m pip install --disable-pip-version-check -r (Join-Path $releaseRoot 'requirements.txt') 2>&1 | Tee-Object -FilePath (Join-Path $versionRoot 'pip.log')
+# Use the explicit Windows profile. requirements.txt is a plain Windows alias
+# for direct/manual installs; do not put conditional -r includes in it.
+& $python -m pip install --disable-pip-version-check -r (Join-Path $releaseRoot 'requirements-lock.txt') 2>&1 | Tee-Object -FilePath (Join-Path $versionRoot 'pip.log')
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed; panels have not been replaced.' }
 if ($DownloadModel) {
     & $python -c 'import sys; from huggingface_hub import snapshot_download; snapshot_download(repo_id="Systran/faster-whisper-"+sys.argv[1])' $Model

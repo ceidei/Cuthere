@@ -1,6 +1,6 @@
 # Podcast installation and command entry
 
-The podcast pipeline is supplied in the **1.1.0-alpha.8 experimental** source packages for Windows and macOS. Download the platform ZIP from the [podcast preview](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.8), then follow the installation instructions in [README](../../README.md) or [macOS setup](../MACOS.md). Python 3.11, FFmpeg and ffprobe are needed. The installer creates an isolated Python environment; model weights are downloaded only when the corresponding download option is selected.
+The podcast pipeline is supplied in the **1.1.0-alpha.9 experimental** source packages for Windows and macOS. Download the platform ZIP from the [podcast preview](https://github.com/ceidei/cuthere/releases/tag/v1.1.0-alpha.9), then follow the installation instructions in [README](../../README.md) or [macOS setup](../MACOS.md). Python 3.11, FFmpeg and ffprobe are needed. The installer creates an isolated Python environment; model weights are downloaded only when the corresponding download option is selected. The alpha.9 validation used an existing installed panel; a clean installation of the current public panel is not claimed.
 
 ## Use the installed interpreter
 

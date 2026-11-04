@@ -96,6 +96,33 @@ def _merge_selected(segments: list[dict[str, Any]], fps: int) -> list[tuple[int,
     return ranges
 
 
+def _split_lineage(segment: dict[str, Any], kind: str, piece_start: float,
+                   piece_end: float) -> dict[str, Any]:
+    """Evidence carried by every piece of an explicit source-range split.
+
+    The lineage records the original segment/range and declares that the copied
+    text and words still describe the whole origin. Callers must not treat a
+    partial piece's inherited text as a newly aligned spoken slice.
+    """
+    text = str(segment.get("original_text") or segment.get("text") or "")
+    words = segment.get("words") or []
+    return {
+        "schema_version": "podcast-split-lineage/1.0",
+        "origin_segment_id": str(segment["segment_id"]),
+        "origin_start": round(float(segment["start"]), 6),
+        "origin_end": round(float(segment["end"]), 6),
+        "origin_source_start": segment.get("source_start"),
+        "origin_source_end": segment.get("source_end"),
+        "piece_kind": kind,
+        "piece_start": round(piece_start, 6),
+        "piece_end": round(piece_end, 6),
+        "text_scope": "origin_full",
+        "words_scope": "origin_full" if words else "none",
+        "origin_text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "origin_word_count": len(words),
+    }
+
+
 def _split_cut_ranges(segments: list[dict[str, Any]], fps: int) -> list[dict[str, Any]]:
     """Split an explicit exact source-range cut inside a retained segment."""
     result = []
@@ -122,6 +149,7 @@ def _split_cut_ranges(segments: list[dict[str, Any]], fps: int) -> list[dict[str
                 piece["end_frame"] = int(round(cut_start * fps))
                 piece["segment_id"] = f"{segment['segment_id']}-keep{piece_index}"
                 piece["cut_ranges"] = []
+                piece["split_lineage"] = _split_lineage(segment, "keep", cursor, cut_start)
                 result.append(piece)
                 piece_index += 1
             removed = dict(segment)
@@ -134,6 +162,7 @@ def _split_cut_ranges(segments: list[dict[str, Any]], fps: int) -> list[dict[str
             removed["decision_reason"] = "explicit exact source-range cut"
             removed["explicit_edit"] = True
             removed["edit_provenance"] = segment.get("edit_provenance")
+            removed["split_lineage"] = _split_lineage(segment, "cut", cut_start, cut_end)
             result.append(removed)
             cursor = cut_end
         if cursor < end:
@@ -143,6 +172,7 @@ def _split_cut_ranges(segments: list[dict[str, Any]], fps: int) -> list[dict[str
             piece["end_frame"] = int(round(end * fps))
             piece["segment_id"] = f"{segment['segment_id']}-keep{piece_index}"
             piece["cut_ranges"] = []
+            piece["split_lineage"] = _split_lineage(segment, "keep", cursor, end)
             result.append(piece)
     return result
 
@@ -268,8 +298,12 @@ def build_edl(config: dict[str, Any], transcript: dict[str, Any], sync_data: dic
     deleted_ranges = [
         {"segment_id": s["segment_id"], "source_id": s["source_id"],
          "start": s["start"], "end": s["end"],
+         "source_start": s.get("source_start"), "source_end": s.get("source_end"),
          "start_frame": s["start_frame"], "end_frame": s["end_frame"],
-         "reason": s.get("reason"), "risk": s.get("risk"), "text": s.get("text")}
+         "reason": s.get("reason"), "risk": s.get("risk"), "text": s.get("text"),
+         "original_text": s.get("original_text"),
+         "edit_provenance": s.get("edit_provenance"),
+         "split_lineage": s.get("split_lineage")}
         for s in segments if not s.get("selected")
     ]
     for left, right in zip(intervals, intervals[1:]):

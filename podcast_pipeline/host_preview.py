@@ -14,6 +14,7 @@ from engine.premiere_roundtrip import PremiereRoundTrip, digest_file
 from .config import ConfigError, load_config, output_dir
 from .review_protocol import _bindings, _hash_json
 from .preview_lineage import _normalized_config, compose_derived_inventory
+from .review import technical_checks
 from .state import sha256_file
 from .verify import verify
 
@@ -89,6 +90,13 @@ def live_preview(config_path: str | Path, *, expected_project: str | Path,
         raise ConfigError(f"live preview blocked: current technical verify failed: {exc}") from exc
     if current.get("status") != "PASS":
         raise ConfigError("live preview blocked: current technical verify is not PASS")
+    current_edl = json.loads((out / "edl.json").read_text(encoding="utf-8"))
+    current_transcript = json.loads((out / "transcript.json").read_text(encoding="utf-8"))
+    technical = technical_checks(current_edl, current_transcript)
+    blockers = [f for f in technical["findings"] if f.get("severity") == "blocker"]
+    if blockers:
+        raise ConfigError("live preview blocked: current technical review has a blocker: "
+                          f"{blockers[0].get('id')} {blockers[0].get('problem')}")
     transfer_path = out / "review-transfer.json"
     transfer = json.loads(transfer_path.read_text(encoding="utf-8")) if transfer_path.is_file() else None
     if transfer:
@@ -126,6 +134,7 @@ def live_preview(config_path: str | Path, *, expected_project: str | Path,
             "working_project": str(working_project), "job": str(job),
             "sequence_name": sequence, "position_ticks": position_ticks,
             "review_status": review.get("status"), "review_accepted": bool(review.get("accepted")),
+            "technical": technical,
             "pending_findings": [f for f in review.get("findings", [])
                                  if f.get("severity") in ("blocker", "high", "medium")],
             "approved": False,
