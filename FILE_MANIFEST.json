@@ -67,18 +67,18 @@
     },
     {
       "path": "README.en.md",
-      "bytes": 5005,
-      "sha256": "cae390be239f91e472e2642aa0c8b9257b0f9fddb0e0b952eabe55ddc23b9cb4"
+      "bytes": 4993,
+      "sha256": "49dd38d2c7400b7ae52cbebf37b51fb45087760709d6e113e5373fde97013994"
     },
     {
       "path": "README.md",
-      "bytes": 4364,
-      "sha256": "9d9e04e9bdbc9775b4824edb02af76dfae6822cd05e81cc3614f8adef80b36a9"
+      "bytes": 4374,
+      "sha256": "1220b442445a96e9b160ce2229252f8ee7f7b7e7a7ba2c9efdb62b408e16971c"
     },
     {
       "path": "README.zh-CN.md",
-      "bytes": 314,
-      "sha256": "b4a4c2fe0cd5ad46d51437843853b1c03d8a9312f5e258bcd3821220fedde026"
+      "bytes": 312,
+      "sha256": "475d5cdc1c8ff80bcbd9604be30b0b73787e44d42a2a4474a6cbe7f2a2236990"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",

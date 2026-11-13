@@ -1,4 +1,4 @@
-# Cuthere · 剪这儿
+# Cut Here
 
 **Edit the rough cut with text; edit the timeline with voice.**
 

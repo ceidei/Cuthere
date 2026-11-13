@@ -1,4 +1,4 @@
-# Cuthere · 剪这儿
+# 剪这儿播客版
 
 [中文使用说明](README.md) · [English](README.en.md)
 
