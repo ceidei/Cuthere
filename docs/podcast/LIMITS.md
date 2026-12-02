@@ -1,6 +1,6 @@
 # Supported scope
 
-The podcast pipeline currently accepts 25 fps projects, one logical camera angle (optionally split into files), and one or two microphones. It produces 48 kHz, 24-bit PCM stems. Synchronization confidence, drift and media gaps must be inspected before accepting a candidate.
+The podcast pipeline accepts 25 fps projects, one logical camera angle (optionally split into files), and one to three microphones. It produces 48 kHz, 24-bit PCM stems. For a confirmed three-mic repair, set the physical A/B/C roles and supply the verified turn ranges in [project configuration](CONFIG.md). Synchronization confidence, drift and media gaps must be inspected before accepting a candidate.
 
 Automatic text review is an agent operation; technical verification alone does not establish meaning or listening quality. Speech recognition can mishear names and editing intent. The opinion path holds insufficient/uncertain recognition until an explicit text correction is saved.
 

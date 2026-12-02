@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,29 @@ def _number(value: Any, where: str) -> float:
     return float(value)
 
 
+def _validate_mic_turns(raw: dict[str, Any], mics: list[dict[str, Any]]) -> None:
+    turns = raw.get("mic_turns", [])
+    if not isinstance(turns, list):
+        raise ConfigError("mic_turns must be a list")
+    known = {mic["id"] for mic in mics}
+    previous_end = 0.0
+    for index, turn in enumerate(turns):
+        where = f"mic_turns[{index}]"
+        if not isinstance(turn, dict):
+            raise ConfigError(f"{where} must be an object")
+        mic = _required(turn, "mic", str, where)
+        start = _number(turn.get("start"), f"{where}.start")
+        end = _number(turn.get("end"), f"{where}.end")
+        if not (math.isfinite(start) and math.isfinite(end) and 0 <= previous_end <= start < end):
+            raise ConfigError(f"{where} needs finite, sorted, non-overlapping source/master times")
+        peers = turn.get("overlap_mics", [])
+        if (mic not in known or not isinstance(peers, list)
+                or any(not isinstance(peer, str) or peer not in known or peer == mic for peer in peers)
+                or len(set(peers)) != len(peers)):
+            raise ConfigError(f"{where} must use known microphones and distinct overlap_mics")
+        previous_end = end
+
+
 def load_config(path: str | Path) -> dict[str, Any]:
     """Load and validate a project config. Paths stay relative to the config."""
     config_path = Path(path).expanduser().resolve()
@@ -60,8 +84,8 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ConfigError("only one logical camera angle is supported in this release; "
                           "use parts for a split recording, and do not silently ignore extra angles")
     mics = _required(raw, "mics", list, "config")
-    if not 1 <= len(mics) <= 2:
-        raise ConfigError("one or two microphones are supported")
+    if not 1 <= len(mics) <= 3:
+        raise ConfigError("one to three microphones are supported")
     seen: set[str] = set()
     for index, item in enumerate(cameras):
         if not isinstance(item, dict):
@@ -79,11 +103,14 @@ def load_config(path: str | Path) -> dict[str, Any]:
         if "path" not in item and not item.get("parts"):
             raise ConfigError(f"mics[{index}] requires path or parts")
         role = _required(item, "role", str, f"mics[{index}]")
-        if role not in {"A", "B", "mixed"}:
-            raise ConfigError(f"mics[{index}].role must be A, B or mixed")
+        if role not in {"A", "B", "C", "mixed"}:
+            raise ConfigError(f"mics[{index}].role must be A, B, C or mixed")
         if item["id"] in seen:
             raise ConfigError(f"duplicate source id: {item['id']}")
         seen.add(item["id"])
+    if len(mics) == 3 and {item["role"] for item in mics} != {"A", "B", "C"}:
+        raise ConfigError("three independent microphones must use roles A, B and C")
+    _validate_mic_turns(raw, mics)
     output = _required(raw, "output", dict, "config")
     _required(output, "dir", str, "output")
     transcript = raw.get("transcript", {})

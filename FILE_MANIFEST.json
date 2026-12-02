@@ -7,8 +7,8 @@
   "files": [
     {
       "path": ".agents/skills/cuthere-podcast/SKILL.md",
-      "bytes": 8343,
-      "sha256": "d3214774e683a519794c2462d05ead13eafe07e91d80df3081516d2cd47ddc0f"
+      "bytes": 8746,
+      "sha256": "1c3bb2457e1ccf11df281e5d909303edab2f8b0af3d971104999625be25144f4"
     },
     {
       "path": ".agents/skills/cuthere/SKILL.md",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.en.md",
-      "bytes": 4993,
-      "sha256": "49dd38d2c7400b7ae52cbebf37b51fb45087760709d6e113e5373fde97013994"
+      "bytes": 5043,
+      "sha256": "c665be0630a372885ea9377425635303d0f4352b28aa8bc8136480d28f2ac527"
     },
     {
       "path": "README.md",
-      "bytes": 4374,
-      "sha256": "1220b442445a96e9b160ce2229252f8ee7f7b7e7a7ba2c9efdb62b408e16971c"
+      "bytes": 4427,
+      "sha256": "545f9af7960f2bfec1b2017e5ba9dbe1faf7b217cfc6b952efb8f1659c4c671f"
     },
     {
       "path": "README.zh-CN.md",
@@ -112,8 +112,8 @@
     },
     {
       "path": "docs/CODEX.md",
-      "bytes": 4150,
-      "sha256": "1ec8deef061a049f94b7ef437d073971453cefa352058e4e4f6c95e857a31e20"
+      "bytes": 4198,
+      "sha256": "f08748bf7adcda980f1a272490d8e2ce9c7ecc57e78d70caf6a76fdebaa6e270"
     },
     {
       "path": "docs/DEVELOPMENT.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "docs/HERMES.md",
-      "bytes": 4190,
-      "sha256": "6af970b76e899fe4020ef88534b778c669e9a5c16774c4eb018a2322ae1e3aaf"
+      "bytes": 4238,
+      "sha256": "0d94fe24c0cb8879ee7c9099436d53ce1939c64d69f3f8a948a6e61c28ca3574"
     },
     {
       "path": "docs/LICENSING_AND_PRIVACY.md",
@@ -147,13 +147,13 @@
     },
     {
       "path": "docs/WORKBUDDY.md",
-      "bytes": 4344,
-      "sha256": "f7c2eb3e40cb58832047c768d4dcafb700fe96eca1318c23169c033ab1a6d917"
+      "bytes": 4392,
+      "sha256": "a9605fc93e60c6ddaed3cb0fd6b0451efc47410b4f568f6e0e57dd9aacbfaa08"
     },
     {
       "path": "docs/WORKBUDDY_REFERENCE.md",
-      "bytes": 34966,
-      "sha256": "b1508b6d52023c96bae4c6f730cd7b0cbcfa15f9cc7070512bc0ab0193518910"
+      "bytes": 34958,
+      "sha256": "5df8528fd34d06c39bf29ae05f19b402c13c7230ff1559a6e943011108d4f2d0"
     },
     {
       "path": "docs/en/AGENT_COMPATIBILITY.md",
@@ -192,8 +192,8 @@
     },
     {
       "path": "docs/podcast/CONFIG.md",
-      "bytes": 1895,
-      "sha256": "ca5f525e13f1f55afc4b96358d3ffac75fe1dbcfcb1f12caecf9b9ee3f01dfac"
+      "bytes": 3116,
+      "sha256": "67b675d9661ff7919aa79c58e449d91b79d9e11928736c66614f17b36042d493"
     },
     {
       "path": "docs/podcast/DATA_FLOW.md",
@@ -207,18 +207,18 @@
     },
     {
       "path": "docs/podcast/LIMITS.md",
-      "bytes": 1520,
-      "sha256": "9b2e200f5e68fd3076500744913ea37fb5e44475a2b35642179a8434fa7b611e"
+      "bytes": 1650,
+      "sha256": "b8bf5b9baef53cd9d3f8faa3314bee4d69f3425d323164006501ae4cf1c3f565"
     },
     {
       "path": "docs/podcast/PREFLIGHT.md",
-      "bytes": 3762,
-      "sha256": "90a832ed3c8cb764cfd49b2efa5bb274f69351410c50add218e64d567f64afda"
+      "bytes": 3809,
+      "sha256": "f859bf0c43147b9f081a7a8bc496837bbc54f9ccef3397708d7f75e47e4e332f"
     },
     {
       "path": "docs/podcast/QUICKSTART.md",
-      "bytes": 5979,
-      "sha256": "6732a24a27ae8f927f8d98c76296025ab8443e170e8db206515f49c9371bc568"
+      "bytes": 6082,
+      "sha256": "1a26e67037c27a7063f3ace0aeeb5b011d5131108ba6646f3f2babe50fca0046"
     },
     {
       "path": "docs/podcast/README.md",
@@ -227,8 +227,8 @@
     },
     {
       "path": "docs/podcast/README.zh-CN.md",
-      "bytes": 1567,
-      "sha256": "012283dcf2b0cb3c0638748450bd8a11e66a7df53395a0daf94e903a9ecb1422"
+      "bytes": 1789,
+      "sha256": "938949c3a272d2923cd9ee08d4184d0391f20826e9df60ac387d83eccbde094b"
     },
     {
       "path": "engine/__init__.py",
@@ -287,8 +287,8 @@
     },
     {
       "path": "podcast_pipeline/config.py",
-      "bytes": 5979,
-      "sha256": "d0202d480b62ac0f74661bb347d9fa411014e786d9213b58ac4a562ecf196702"
+      "bytes": 7397,
+      "sha256": "4777c6b27b2bab8bc07210780088065e5ef4ab89ba10f0ecc6d59d20ec3dd098"
     },
     {
       "path": "podcast_pipeline/coverage.py",
@@ -312,13 +312,13 @@
     },
     {
       "path": "podcast_pipeline/media.py",
-      "bytes": 16430,
-      "sha256": "2f1a4626a20313316593cfd54e74fb2a6381a27a15b40547c2dbcea607a12649"
+      "bytes": 16455,
+      "sha256": "e5c29610a3d7615078233a9e1e0281d5b4b24283ff8a455576d266173a052024"
     },
     {
       "path": "podcast_pipeline/mic_mix.py",
-      "bytes": 32497,
-      "sha256": "2cdc54609308666acf4461c129e33257a8b06b2daca5a3ec8055aba56a567c90"
+      "bytes": 37045,
+      "sha256": "71baf66070807f95e410f0e84b909102d882c775abbbb06cec388a9c5259ba1c"
     },
     {
       "path": "podcast_pipeline/opinions.py",
@@ -327,8 +327,8 @@
     },
     {
       "path": "podcast_pipeline/pipeline.py",
-      "bytes": 21715,
-      "sha256": "29ecb8cd3a41b6645a7e24c417e6f719024837ed49a057a67e40dc14ea970802"
+      "bytes": 21800,
+      "sha256": "75fc8830198874e88b10ae00f2fdc62472b1adbd2bcf3d542f422f760f14d7ff"
     },
     {
       "path": "podcast_pipeline/premiere_xml.py",
@@ -482,8 +482,8 @@
     },
     {
       "path": "schemas/podcast/project.schema.json",
-      "bytes": 5280,
-      "sha256": "27aaf7e4ff0e64f6d8e7c423e527edfcd8c42a7299042218ebbe32a7eabd16eb"
+      "bytes": 5831,
+      "sha256": "2e798f084b2cbd9f907fc0dcc829e1c46aaf7640ffb4955de6c96466075191b1"
     },
     {
       "path": "schemas/podcast/review.schema.json",
@@ -924,6 +924,11 @@
       "path": "tests/podcast/test_review_preflight.py",
       "bytes": 3497,
       "sha256": "9b73b4700853357b100caa2635af43ad7b8a9d6e68a4b692267792b116efe350"
+    },
+    {
+      "path": "tests/podcast/test_three_mic_repair.py",
+      "bytes": 5172,
+      "sha256": "eb5ca52019631ddb2af030d4435570657353632b5a7372f1d485ca614a04f1e5"
     },
     {
       "path": "tests/premiere_lifecycle.cjs",

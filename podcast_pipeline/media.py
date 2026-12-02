@@ -25,7 +25,7 @@ ENVELOPE_HOP = 160  # 10 ms at 16 kHz
 
 
 def _run(command: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(command, capture_output=True, text=True, check=False)
+    return subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", check=False)
 
 
 def ffprobe(path: Path) -> dict[str, Any]:

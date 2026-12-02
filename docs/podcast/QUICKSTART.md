@@ -10,7 +10,7 @@ Use the [installed interpreter and entry](INSTALL.md). In examples below, `pytho
 python scripts/podcast_pipeline.py init ./podcast/project.json
 ```
 
-Before running, fill in the camera/microphone paths, output directory, and an existing local model directory or precomputed transcripts. Use one logical camera angle, optionally split across files, and one or two microphones. The project must be 25 fps. See [configuration](CONFIG.md) and the [example file](../../examples/podcast/project.example.json).
+Before running, fill in the camera/microphone paths, output directory, and an existing local model directory or precomputed transcripts. Use one logical camera angle, optionally split across files, and one to three microphones. The project must be 25 fps. For a microphone repair, enter the confirmed spans under `mic_turns` and use a new output directory. See [configuration](CONFIG.md) and the [example file](../../examples/podcast/project.example.json).
 
 ```text
 python scripts/podcast_pipeline.py validate --config ./podcast/project.json

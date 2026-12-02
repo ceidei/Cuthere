@@ -1,6 +1,6 @@
 ---
 name: cuthere-podcast
-description: "Run a complete 25 fps podcast rough-cut workflow with Cuthere: align one logical camera and one or two independent microphone files, produce a conservative rough cut plus a timed review draft, turn user text edits into checked decisions and a rebuilt cut, then create and read back a new Premiere working version. Use for a full podcast episode, not an existing review-note batch."
+description: "Run a complete 25 fps podcast rough-cut workflow with Cuthere: align one logical camera and up to three independent microphones, repair a confirmed microphone turn, produce a timed review draft and rough cut, and create and read back a new Premiere working version."
 ---
 
 # Cuthere Podcast
@@ -20,15 +20,17 @@ Start with [QUICKSTART.md](../../../docs/podcast/QUICKSTART.md), then [CONFIG.md
 
 ## 3. Confirm inputs before building
 
-Required: exactly one logical camera at 25 fps, one episode video, and one or two independent microphone recordings. The user identifies which file is A and which is B. This is not AI voice separation, speaker recognition, or multicam.
+Required: one 25 fps logical camera and one to three microphone recordings. For three independent sources assign A, B and C to verified files and speakers. Use waveform sync and independently verified source/master anchors across recording stops.
 
-The current workflow is not audio-only and not optional-video. If the user has no video, a different frame rate, multiple camera angles, or more than two mics, explain the current limit and ask for a supported input; do not silently drop one.
+The workflow requires video. If the user has a different frame rate, multiple camera angles, or more than three mics, explain the supported input before proceeding and account for every source.
 
 An optional script is a separate input. A `script_path` field alone is not consumed; if script comparison matters, read the script explicitly and label that evidence separately from the transcript.
 
 ## 4. Build the first cut
 
-Create a new project config in the user's output area; preserve the source files and any existing project. Run the installed pipeline's validate and run steps, then inspect sync confidence, A/B coverage, transcript uncertainty, and the rough-cut decisions. Keep original audio tracks; do not collapse A/B into one artificial voice.
+Create a new project config in the user's output area and preserve the source files and existing project. Run validate and run, then inspect sync confidence, coverage for every microphone, transcript uncertainty, and the rough-cut decisions. Keep the source microphone tracks separate.
+
+When the user reports a wrong microphone, locate the whole utterance in the original recordings. Save its confirmed primary microphone and master-time range in [`mic_turns`](../../../docs/podcast/CONFIG.md). Include a confirmed secondary microphone for a real interjection. Preserve the cut at a separate output path, rebuild using the real pipeline, and inspect the rendered stems at the first and last voiced samples. If the cut is missing part of the utterance, restore the original interval before mixing. Listen to the actual result before claiming the repair passed.
 
 Produce a conservative rough cut and the timed review draft (`review-draft.md`, `review-plan.json`, and request files). **Before presenting the draft, actually review it**: prepare every chunk, review each against dialogue/question-answer continuity, repetitions, laughter/overlap, ASR errors and lost context, write one valid response per request, and import the responses through the real protocol. Do not stop after generating review requests, and never mark editorial acceptance yourself. Leave uncertain cuts, overlap, repeats, and low-confidence passages visible. The candidate XML is not a Premiere import; do not describe it as host acceptance.
 
@@ -60,7 +62,7 @@ Continue under the user's existing authorization for this project. Do not add bl
 
 ## Quick checklist
 
-- Inputs: one 25 fps logical camera, one video, A/B independent mic files, user-assigned roles.
+- Inputs: one 25 fps logical camera, video files, independent microphones with verified A/B/C roles when three are present.
 - Config: new output area, original project untouched, model/transcript location explicit.
 - Draft: timed, segment IDs intact, uncertainty visible, candidate XML not called a host import.
 - Audio preflight: per-part source ranges, whole protected utterances and independently checked omissions.

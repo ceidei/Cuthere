@@ -2,7 +2,7 @@
 
 **用文字改粗剪，用语音改时间线。**
 
-把 A/B 两份独立录音和本期视频交给 WorkBuddy。它先帮你把环境准备好、做出粗剪和带时间码的文字稿，并先审一遍稿；你标删除/保留/恢复或改错字，再去 Premiere 边看边录音，WorkBuddy 生成新的工作版本。
+把独立麦克风录音和本期视频交给 WorkBuddy。它先帮你把环境准备好、做出粗剪和带时间码的文字稿，并先审一遍稿；你标删除/保留/恢复或改错字，再去 Premiere 边看边录音，WorkBuddy 生成新的工作版本。
 
 > 当前版本 **1.1.0-alpha.9（实验性）**；本机范围见本页末尾。详细命令在 [WorkBuddy 参考手册](WORKBUDDY_REFERENCE.md)。
 
@@ -21,6 +21,7 @@ WorkBuddy 必须是能读取本机文件、运行本机命令的本地任务，�
 视频路径：
 A 麦路径：
 B 麦路径：
+C 麦路径（有三路录音时）：
 剪辑要求：
 输出目录（可留空，由你选新的工作目录）：
 ```
@@ -31,7 +32,7 @@ B 麦路径：
 
 WorkBuddy 会：
 
-- 对齐 A/B、保留分轨，做保守删留；
+- 对齐各支麦、保留分轨，做保守删留；
 - 生成带时间码的文字稿；
 - **先自动审一遍**问答衔接、重复、笑声和交叠说话、转写错误和上下文缺口；
 - 把粗剪、文字稿和需要你确认的段落一起给你。
@@ -76,6 +77,6 @@ WorkBuddy 本地任务可以直接读取 [`.agents/skills/cuthere-podcast/SKILL.
 
 ## 本机要求
 
-25 fps、一个逻辑机位、1–2 路独立麦，并需要本期视频；A/B 由你指定文件，不是自动分离或认人。转写会出错，需要校正。更完整的限制和安装说明见[测试与兼容范围](RELEASE_STATUS.md)与[安装入口](podcast/INSTALL.md)。
+25 fps、一个逻辑机位、1–3 路独立麦，并需要本期视频；三麦请指定 A/B/C 文件，不是自动分离或认人。转写会出错，需要校正。更完整的限制和安装说明见[测试与兼容范围](RELEASE_STATUS.md)与[安装入口](podcast/INSTALL.md)。
 
 官方依据：[WorkBuddy 技能市场/添加与上传技能](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)、[权限模式](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Permission-Modes)、[创建任务](https://www.codebuddy.cn/docs/workbuddy/Create-Task)。

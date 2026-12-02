@@ -23,4 +23,4 @@ Run with the project's installed interpreter:
 
 The command returns `PASS` with exit 0 or `FAIL` with exit 1 for inconsistent evidence. An unreadable input is a CLI error. The agent collects timing, routing and speech evidence from real audio and reads back the actual export. Keep the evidence, findings and candidate version together. Listening review and Premiere host acceptance remain separate checks.
 
-The workflow supports one logical 25 fps camera and one or two independent microphones. See [supported scope](LIMITS.md).
+The workflow supports one logical 25 fps camera and up to three independent microphones. Use [confirmed turns](CONFIG.md) to apply repairs and recheck the actual stems.

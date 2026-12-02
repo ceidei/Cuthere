@@ -270,7 +270,8 @@ def run(config_path: str | Path, *, force: bool = False,
     if mix is None:
         try:
             state.begin("mic_mix", mix_digest)
-            decisions = build_decisions(edl, transcript, int(config["project"]["fps"]), inv)
+            decisions = build_decisions(edl, transcript, int(config["project"]["fps"]), inv,
+                                        confirmed_turns=config.get("mic_turns", []))
             stems = render_stems(edl, inv, decisions, out_dir / "mix", int(config["project"]["fps"]),
                                  rate=48000, pcm_bits=24)
             bind_edl(edl, stems, int(config["project"]["fps"]))

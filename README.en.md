@@ -2,7 +2,7 @@
 
 **Edit the rough cut with text; edit the timeline with voice.**
 
-Give two independent microphone recordings and one episode video to a local agent. It aligns A/B, makes a conservative rough cut, produces a timed review draft and reviews that draft first. You mark delete/keep/restore or correct transcription text, then record precise notes in Premiere; the agent builds a new working version.
+Give the independent microphone recordings and one episode video to a local agent. It aligns the microphones, makes a conservative rough cut, produces a timed review draft and reviews that draft first. You mark delete/keep/restore or correct transcription text, then record precise notes in Premiere; the agent builds a new working version.
 
 [中文主页](README.md) · [GitHub source](https://github.com/ceidei/Cuthere) · [Downloads/releases](https://github.com/ceidei/Cuthere/releases) · [Tests and compatibility](docs/en/RELEASE_STATUS.md)
 
@@ -11,7 +11,7 @@ Current version **1.1.0-alpha.9 (experimental)**; Windows stable **1.0.1**.
 ## Four steps for one episode
 
 1. **Provide the inputs and start**: give the video, A mic, B mic and editing request. The agent fetches current main from GitHub, reuses a working install where possible, and installs missing dependencies and the Cuthere panel with a separate Python environment; you do not need to prepare a source directory.
-2. **Get the first rough cut and draft**: the agent aligns A/B, preserves separate tracks and makes conservative decisions. It produces the timed draft and reviews it for question/answer continuity, repeats, laughter/overlap and transcription errors before handing you the rough cut, draft and uncertain passages.
+2. **Get the first rough cut and draft**: the agent aligns the microphones, preserves separate tracks and makes conservative decisions. It produces the timed draft and reviews it for question/answer continuity, repeats, laughter/overlap and transcription errors before handing you the rough cut, draft and uncertain passages.
 3. **Edit the rough cut with text**: add "delete/keep/restore" notes beside paragraphs, or correct transcription text; keep the paragraph IDs and timecodes. The agent turns the notes into checked changes and rebuilds the cut.
 4. **Edit the timeline with voice**: first confirm the revised preview was actually imported into Premiere, then record notes against exact ranges. The agent reads the batch, builds a new version and keeps a recoverable copy of the previous one.
 
@@ -54,7 +54,7 @@ The [current source](https://github.com/ceidei/Cuthere) includes the complete gu
 
 On Windows, unpack the source package and run `.\install.ps1`; on macOS run `./install.sh`. A folder produced by `unzip` can be handed to the agent directly; a `.\f8.ps1` handoff remains available for review-note batches. Reuse an existing install where possible. See the [podcast install entry](docs/podcast/INSTALL.md) and [macOS notes](docs/MACOS.md).
 
-**Local requirements**: 25 fps, one logical camera, one or two independent microphone recordings and the episode video. A/B files are chosen by the user, not separated or identified by AI. Transcription needs proof-reading. A physical Mac workflow has been exercised on real Mac hardware in the historical alpha.8 record; alpha.9 adds no new physical Mac test. Automated Apple silicon / macOS 14 CI results are linked from [Actions](https://github.com/ceidei/Cuthere/actions), not physical acceptance. The full scope is in [tests and compatibility](docs/en/RELEASE_STATUS.md).
+**Local requirements**: 25 fps, one logical camera, one to three independent microphone recordings and the episode video. A/B/C files for three microphones are chosen by the user, not separated or identified by AI. Transcription needs proof-reading. A physical Mac workflow has been exercised on real Mac hardware in the historical alpha.8 record; alpha.9 adds no new physical Mac test. Automated Apple silicon / macOS 14 CI results are linked from [Actions](https://github.com/ceidei/Cuthere/actions), not physical acceptance. The full scope is in [tests and compatibility](docs/en/RELEASE_STATUS.md).
 
 ## More
 

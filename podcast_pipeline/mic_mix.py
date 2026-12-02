@@ -1,4 +1,4 @@
-"""A/B microphone decisions and edited-clock delivery stems.
+"""Microphone decisions and edited-clock delivery stems.
 
 Canonical model:
 - decisions are made in master time from retained transcript/activity;
@@ -285,12 +285,46 @@ def _audio_evidence(inventory: dict[str, Any], a: str, b: str, master: float) ->
     return dict(result)
 
 
+def _three_mic_overlap(inventory, mic, competitors, time):
+    pairs = {peer: _audio_evidence(inventory, mic, peer, time) for peer in competitors} if inventory else {}
+    suppressed = any(
+        sample.get("state") == "same_voice_spill"
+        and (float(sample.get("rms_b") or 0), peer) > (float(sample.get("rms_a") or 0), mic)
+        for peer, sample in pairs.items()
+    )
+    if suppressed:
+        return SPILL_GAIN, "same-voice spill: another active microphone has direct pickup", "same_voice_spill", pairs
+    # Retain plausible interjections while preventing three full-gain copies of the room.
+    return 1.0 / np.sqrt(len(competitors) + 1), "three-mic overlap or uncertain identity kept audible", "three_mic_overlap", pairs
+
+
 def build_decisions(edl: dict[str, Any], transcript: dict[str, Any], fps: int,
-                    inventory: dict[str, Any] | None = None) -> dict[str, Any]:
+                    inventory: dict[str, Any] | None = None, *,
+                    confirmed_turns: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Master-time activity decisions split at turn boundaries."""
     mics = [m for m in edl.get("source_map", {}) if edl["source_map"][m].get("kind") == "mic"]
     source_segments = edl.get("segments") or transcript.get("segments", [])
     segments = [s for s in source_segments if s.get("selected", True)]
+    turns = confirmed_turns or []
+    retained = [
+        (float(interval.get("source_start", interval.get("start", 0.0))),
+         float(interval.get("source_end", interval.get("end", 0.0))))
+        for interval in edl.get("timeline", [])
+    ]
+    for turn in turns:
+        covered = sum(max(0.0, _overlap(turn["start"], turn["end"], start, end)) for start, end in retained)
+        label = f"confirmed turn {turn['mic']} {turn['start']:g}–{turn['end']:g}"
+        if covered + 1e-6 < turn["end"] - turn["start"]:
+            raise ConfigError(f"{label} contains unretained audio; restore the source speech or revise its turn")
+        for interval, (start, end) in zip(edl.get("timeline", []), retained):
+            if _overlap(turn["start"], turn["end"], start, end) <= 0:
+                continue
+            for gap in interval.get("coverage", {}).get(turn["mic"], {}).get("gaps", []):
+                offset = start - interval["start_frame"] / fps
+                a = offset + gap["start_frame"] / fps
+                b = offset + gap["end_frame"] / fps
+                if _overlap(turn["start"], turn["end"], a, b) > 1e-6:
+                    raise ConfigError(f"{label} crosses a gap in the original microphone recording")
     result = {"schema_version": "podcast-mic-mix/1.1", "fps": fps, "mics": {}}
     for mic in mics:
         intervals = []
@@ -299,6 +333,11 @@ def build_decisions(edl: dict[str, Any], transcript: dict[str, Any], fps: int,
             master_end = float(interval.get("source_end", interval.get("end", 0.0)))
             # Split at every retained turn boundary in this union interval.
             boundaries = {master_start, master_end}
+            protected = [turn for turn in turns
+                         if _overlap(master_start, master_end, turn["start"], turn["end"]) > 0]
+            for turn in protected:
+                boundaries.add(max(master_start, turn["start"]))
+                boundaries.add(min(master_end, turn["end"]))
             for segment in segments:
                 if segment.get("source_id") in (mic, *[m for m in mics if m != mic]):
                     if _overlap(master_start, master_end, float(segment["start"]), float(segment["end"])) > 0:
@@ -308,6 +347,17 @@ def build_decisions(edl: dict[str, Any], transcript: dict[str, Any], fps: int,
             for left, right in zip(points, points[1:]):
                 if right <= left:
                     continue
+                verified = next((turn for turn in protected
+                                 if turn["start"] <= left and right <= turn["end"]), None)
+                if verified:
+                    secondary = mic in verified.get("overlap_mics", [])
+                    gain = 1.0 if mic == verified["mic"] else 0.35 if secondary else SPILL_GAIN
+                    intervals.append({"master_start": round(left, 6), "master_end": round(right, 6),
+                                      "start_frame": int(round(left * fps)), "end_frame": int(round(right * fps)),
+                                      "gain": gain, "reason": f"confirmed primary microphone: {verified['mic']}",
+                                      "confidence": 1.0, "overlap": bool(verified.get("overlap_mics")),
+                                      "evidence": "confirmed_turn", "audio_evidence": None})
+                    continue
                 boundary_tolerance = 1.0 / fps
                 own = [s for s in segments if s.get("source_id") == mic
                        and _overlap(left, right, float(s["start"]), float(s["end"])) > -boundary_tolerance]
@@ -316,7 +366,13 @@ def build_decisions(edl: dict[str, Any], transcript: dict[str, Any], fps: int,
                 simultaneous = any(
                     _overlap(float(a["start"]), float(a["end"]), float(b["start"]), float(b["end"])) > 1.0 / fps
                     for a in own for b in other)
-                if own and other and simultaneous:
+                if len(mics) == 3 and own and other and simultaneous:
+                    peers = sorted({s["source_id"] for s in other if s.get("source_id") in mics
+                                    and any(_overlap(float(a["start"]), float(a["end"]),
+                                                     float(s["start"]), float(s["end"])) > 1.0 / fps for a in own)})
+                    gain, reason, evidence, evidence_audio = _three_mic_overlap(inventory, mic, peers, (left + right) / 2)
+                    simultaneous = evidence != "same_voice_spill"
+                elif own and other and simultaneous:
                     evidence_audio = _audio_evidence(inventory, mic, next(m for m in mics if m != mic),
                                                      (left + right) / 2) if inventory else {"state": "transcript_only"}
                     state = evidence_audio.get("state")
@@ -364,7 +420,7 @@ def build_decisions(edl: dict[str, Any], transcript: dict[str, Any], fps: int,
                                   "overlap": bool(own and other and simultaneous), "evidence": evidence,
                                   "audio_evidence": evidence_audio if own and other and simultaneous else None})
         result["mics"][mic] = {"intervals": intervals,
-                               "policy": "master-time activity boundaries; simultaneous only for overlapping turns; source-ID alone is not proof"}
+                               "policy": "confirmed primary turns take precedence over inferred activity"}
     return result
 
 
@@ -472,9 +528,9 @@ def _gain_vector(master_times: np.ndarray, dest_frames: np.ndarray,
     """Continuous gain envelope shared by production rendering and compatibility.
 
     At an adjacent boundary the old gain is held at the boundary sample and the
-    attack begins after it; there is no duplicate-time key that collapses the
-    ramp to an instantaneous step. Same-gain joins are continuous. A real gap
-    releases to zero before the next attack. The final interval holds.
+    inferred attack begins after it. A confirmed turn reaches its gain at the
+    annotated onset and holds that gain through the annotated end. If room is
+    available outside a confirmed turn, ramp into it over at most 12 ms.
     """
     if not intervals:
         return np.full(len(master_times), AMBIENT_GAIN, dtype=np.float32)
@@ -482,8 +538,10 @@ def _gain_vector(master_times: np.ndarray, dest_frames: np.ndarray,
     attack = ATTACK_SECONDS
     release = RELEASE_SECONDS
     keys: list[tuple[float, float]] = []
+    previous_start: float | None = None
     previous_end: float | None = None
     previous_gain: float | None = None
+    previous_confirmed = False
     for item in sorted(intervals, key=lambda i: float(i.get("master_start", i["start_frame"] / fps))):
         if master_mode:
             start = float(item.get("master_start", item["start_frame"] / fps))
@@ -492,28 +550,41 @@ def _gain_vector(master_times: np.ndarray, dest_frames: np.ndarray,
             start = float(item["start_frame"]) / fps
             end = float(item["end_frame"]) / fps
         gain = float(item["gain"])
+        confirmed = item.get("evidence") == "confirmed_turn"
         if previous_end is None:
+            keys.append((start, gain))
+        elif confirmed and start <= previous_end:
+            if gain != previous_gain and not previous_confirmed and start == previous_end:
+                keys.pop()
+                keys.append((max(previous_start, start - 0.012), previous_gain))
             keys.append((start, gain))
         elif start > previous_end:
             rel_end = min(start, previous_end + release)
             keys.append((previous_end, previous_gain))
-            keys.append((rel_end, 0.0))
-            if rel_end < start:
+            if confirmed:
+                keys.append((min(rel_end, max(previous_end, start - 0.012)), 0.0))
+                keys.append((start, gain))
+            else:
+                keys.append((rel_end, 0.0))
+                if rel_end < start:
+                    keys.append((start, 0.0))
                 keys.append((start, 0.0))
-            keys.append((start, 0.0))
-            keys.append((min(end, start + attack), gain))
+                keys.append((min(end, start + attack), gain))
         else:
             keys.append((start, previous_gain))
             if gain != previous_gain:
                 keys.append((min(end, start + attack), gain))
         keys.append((end, gain))
+        previous_start = start
         previous_end = end
         previous_gain = gain
+        previous_confirmed = confirmed
     keys.sort(key=lambda pair: pair[0])
     xs = np.array([k[0] for k in keys], dtype=np.float64)
     ys = np.array([k[1] for k in keys], dtype=np.float32)
     times = master_times if master_mode else dest_frames / fps
-    return np.interp(times, xs, ys, left=AMBIENT_GAIN, right=AMBIENT_GAIN).astype(np.float32)
+    # Exact edit-frame starts can be one ULP below their annotated value.
+    return np.interp(times + 1e-10, xs, ys, left=AMBIENT_GAIN, right=AMBIENT_GAIN).astype(np.float32)
 
 
 
