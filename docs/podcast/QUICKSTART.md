@@ -18,7 +18,9 @@ python scripts/podcast_pipeline.py run --config ./podcast/project.json
 python scripts/podcast_pipeline.py verify --config ./podcast/project.json
 ```
 
-Inspect sync confidence, audio coverage, transcript uncertainties and `edl.json` before using the candidate. Generated files live under the configured `output.dir`; unchanged analysis can be cached and reused.
+Inspect sync confidence, audio coverage, transcript uncertainties and `edl.json` before using the candidate. Generated files live under the configured `output.dir`. Unchanged analysis can be cached and reused.
+
+Before presenting a rough cut, run the [audio preflight](PREFLIGHT.md) against its actual source ranges, protected utterances and skipped intervals. Repeat it for the rebuilt version when the edit changes.
 
 ## 2. Review the text editing draft
 

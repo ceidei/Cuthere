@@ -14,6 +14,7 @@ Hermes 需要在运行 Premiere 的同一台电脑上，能读取文件并运行
 
 ```text
 请从 https://github.com/ceidei/Cuthere 获取当前 main 源码，读取 README.md 和 docs/HERMES.md。
+剪播客时按仓库内 .agents/skills/cuthere-podcast/SKILL.md 执行，并在交付前完成其中的音频验收。
 本机已有可用安装就复用；按安装说明补齐缺失的依赖和 Cuthere 面板，Python 依赖使用独立环境。
 沿用我的麦克风、录音快捷键和模型设置，先备份已有安装，保留原素材和原工程。
 安装完成后，用下面的素材生成第一版粗剪和文字稿；缺少素材路径或需要本机授权时告诉我。

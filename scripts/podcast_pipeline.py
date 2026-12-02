@@ -19,6 +19,7 @@ from podcast_pipeline.publish import publish
 from podcast_pipeline.preview import preview_import
 from podcast_pipeline.host_preview import live_preview
 from podcast_pipeline.preview_lineage import reviewed_transfer
+from podcast_pipeline.review_preflight import preflight
 from podcast_pipeline.review_protocol import apply_decisions, import_review, prepare_review
 from podcast_pipeline.opinions import (apply as apply_opinion, apply_batch as apply_opinion_batch,
                                        batch_dry_run, dry_run as opinion_dry_run,
@@ -65,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
     verify_p.add_argument("--config", type=Path, required=True)
     review_p = sub.add_parser("review", help="prepare/import/apply automatic edit review")
     review_sub = review_p.add_subparsers(dest="review_command", required=True)
+    rpf = review_sub.add_parser("preflight", help="check source clocks, protected turns and omitted speech")
+    rpf.add_argument("--evidence", type=Path, required=True)
     rp = review_sub.add_parser("prepare", help="write chunk requests and readable draft")
     rp.add_argument("--config", type=Path, required=True)
     rp.add_argument("--max-segments", type=int, default=500)
@@ -162,6 +165,10 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(verify(args.config), ensure_ascii=False, indent=2))
             return 0
         if args.command == "review":
+            if args.review_command == "preflight":
+                report = preflight(args.evidence)
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+                return 1 if report["issues"] else 0
             if args.review_command == "prepare":
                 print(json.dumps(prepare_review(args.config, max_segments=args.max_segments,
                                                 max_chars=args.max_chars),

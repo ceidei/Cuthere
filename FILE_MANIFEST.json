@@ -7,8 +7,8 @@
   "files": [
     {
       "path": ".agents/skills/cuthere-podcast/SKILL.md",
-      "bytes": 7504,
-      "sha256": "867e73d545a51f8c22668270b8ff78a0867827c1f0965b0677c9109613f95458"
+      "bytes": 8343,
+      "sha256": "d3214774e683a519794c2462d05ead13eafe07e91d80df3081516d2cd47ddc0f"
     },
     {
       "path": ".agents/skills/cuthere/SKILL.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "docs/HERMES.md",
-      "bytes": 4070,
-      "sha256": "e22c54cfd99a7c01eef7c9b3bd72175bb29c5c016605c43d15a6a220b603a7dc"
+      "bytes": 4190,
+      "sha256": "6af970b76e899fe4020ef88534b778c669e9a5c16774c4eb018a2322ae1e3aaf"
     },
     {
       "path": "docs/LICENSING_AND_PRIVACY.md",
@@ -211,9 +211,14 @@
       "sha256": "9b2e200f5e68fd3076500744913ea37fb5e44475a2b35642179a8434fa7b611e"
     },
     {
+      "path": "docs/podcast/PREFLIGHT.md",
+      "bytes": 3762,
+      "sha256": "90a832ed3c8cb764cfd49b2efa5bb274f69351410c50add218e64d567f64afda"
+    },
+    {
       "path": "docs/podcast/QUICKSTART.md",
-      "bytes": 5772,
-      "sha256": "e7c8f255646888bfa552a976b0d725551edb80cd7af296ff9972600afd40a547"
+      "bytes": 5979,
+      "sha256": "6732a24a27ae8f927f8d98c76296025ab8443e170e8db206515f49c9371bc568"
     },
     {
       "path": "docs/podcast/README.md",
@@ -222,8 +227,8 @@
     },
     {
       "path": "docs/podcast/README.zh-CN.md",
-      "bytes": 1363,
-      "sha256": "3d668ded1e6914feeb7ba65f866f7df5a8c3293a83c49d735d1e8c5c7bdec5f2"
+      "bytes": 1567,
+      "sha256": "012283dcf2b0cb3c0638748450bd8a11e66a7df53395a0daf94e903a9ecb1422"
     },
     {
       "path": "engine/__init__.py",
@@ -349,6 +354,11 @@
       "path": "podcast_pipeline/review.py",
       "bytes": 25134,
       "sha256": "e2fa20a66a6d458a394ced392127e5e08ba75e44f8b800258baceb32d307e79a"
+    },
+    {
+      "path": "podcast_pipeline/review_preflight.py",
+      "bytes": 4605,
+      "sha256": "7dc58ed302c4a63ee995935e0d150c6a7d4941386fd6e700eb3f0ac1a940131b"
     },
     {
       "path": "podcast_pipeline/review_protocol.py",
@@ -527,8 +537,8 @@
     },
     {
       "path": "scripts/podcast_pipeline.py",
-      "bytes": 15992,
-      "sha256": "0826953137a65cd91a1dc2bd923d2ff8db9826954953babafddd41820e13fcf4"
+      "bytes": 16443,
+      "sha256": "1493057ba22778eb1e7a21b93e39a5d50781ce1dc6b1b00d49a0ebd8fdfe0a24"
     },
     {
       "path": "scripts/premiere_roundtrip.py",
@@ -909,6 +919,11 @@
       "path": "tests/podcast/test_review_agent_encoding.py",
       "bytes": 7436,
       "sha256": "1bdf6f2b1876addae1d9c95babae76b0d51f59e8e0a08a5adb4d2cd13e1d7240"
+    },
+    {
+      "path": "tests/podcast/test_review_preflight.py",
+      "bytes": 3497,
+      "sha256": "9b73b4700853357b100caa2635af43ad7b8a9d6e68a4b692267792b116efe350"
     },
     {
       "path": "tests/premiere_lifecycle.cjs",

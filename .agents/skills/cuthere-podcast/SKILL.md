@@ -32,6 +32,10 @@ Create a new project config in the user's output area; preserve the source files
 
 Produce a conservative rough cut and the timed review draft (`review-draft.md`, `review-plan.json`, and request files). **Before presenting the draft, actually review it**: prepare every chunk, review each against dialogue/question-answer continuity, repetitions, laughter/overlap, ASR errors and lost context, write one valid response per request, and import the responses through the real protocol. Do not stop after generating review requests, and never mark editorial acceptance yourself. Leave uncertain cuts, overlap, repeats, and low-confidence passages visible. The candidate XML is not a Premiere import; do not describe it as host acceptance.
 
+### Check source clocks, microphone changes and missing dialogue
+
+Use the [podcast audio preflight](../../../docs/podcast/PREFLIGHT.md) before presenting a new candidate or revised rough cut. Obtain microphone anchors independently for each camera part, especially on either side of a recording gap. Read back the actual source ranges. Protect a confirmed speaker's whole utterance through its last word using the applied gain or routing. Check raw microphone audio across each skipped interval. Record spoken material missing from the merged transcript in the review draft, and keep unapproved cuts visible as unresolved. Run the preflight with this evidence and review the actual exports around failures and user-reported seams.
+
 ## 5. Turn the user's draft edits into checked decisions
 
 The user may annotate the readable draft beside paragraph IDs/timecodes or save an annotated copy. Preserve every supplied ID and timecode; never renumber or invent IDs. Supported human edits are **keep/remove/restore original segments and correction of transcription text**. Do not claim edit types that the installed runtime does not support.
@@ -59,6 +63,7 @@ Continue under the user's existing authorization for this project. Do not add bl
 - Inputs: one 25 fps logical camera, one video, A/B independent mic files, user-assigned roles.
 - Config: new output area, original project untouched, model/transcript location explicit.
 - Draft: timed, segment IDs intact, uncertainty visible, candidate XML not called a host import.
+- Audio preflight: per-part source ranges, whole protected utterances and independently checked omissions.
 - Revision: decisions checked, coverage complete, no stale hashes, technical findings retained.
 - Premiere: new sequence, actual readback, media comparison, child checkpoint retained.
 - Handoff: result, uncertainty and receipt path for every note; no silent deletion.
